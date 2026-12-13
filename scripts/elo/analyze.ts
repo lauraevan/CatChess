@@ -29,6 +29,8 @@ function splitPgn(text: string): string[] {
 
 interface Scores {
   losses: number[];
+  /** Number of scored moves in each game, in order, so errors can be measured per game. */
+  perGame: number[];
   /** For each chance to punish an opponent's blunder: did the player take it (1) or not (0)? */
   punished: number[];
 }
@@ -37,7 +39,9 @@ async function scoreGames(pgns: string[], depth: number): Promise<Scores> {
   const eng = engine();
   const losses: number[] = [];
   const punished: number[] = [];
+  const perGame: number[] = [];
   for (const pgn of pgns) {
+    const start = losses.length;
     const g = new Chess();
     try {
       g.loadPgn(pgn);
@@ -62,8 +66,9 @@ async function scoreGames(pgns: string[], depth: number): Promise<Scores> {
       before = prev;
       prev = after;
     }
+    perGame.push(losses.length - start);
   }
-  return { losses, punished };
+  return { losses, punished, perGame };
 }
 
 async function evalOf(eng: UciEngine, fen: string, depth: number): Promise<number> {
@@ -72,14 +77,22 @@ async function evalOf(eng: UciEngine, fen: string, depth: number): Promise<numbe
   return Math.max(-3000, Math.min(3000, s));
 }
 
-function summary({ losses, punished }: Scores) {
+function summary({ losses, punished, perGame }: Scores) {
   const n = losses.length;
   const mean = losses.reduce((a, b) => a + b, 0) / n;
-  const sd = Math.sqrt(losses.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+  // Moves in one game are not independent, so the standard error is a cluster (per-game) one.
+  let k = 0, ss = 0;
+  for (const m of perGame) {
+    const part = losses.slice(k, k + m);
+    k += m;
+    ss += (part.reduce((a, b) => a + b, 0) - m * mean) ** 2;
+  }
+  const g = perGame.filter((m) => m > 0).length;
+  const se = Math.sqrt((g / (g - 1)) * ss) / n;
   return {
     moves: n,
     meanLoss: +mean.toFixed(2),
-    meanLossSE: +(sd / Math.sqrt(n)).toFixed(2),
+    meanLossSE: +se.toFixed(2),
     accuracy: +(losses.reduce((a, b) => a + accuracy(b), 0) / n).toFixed(1),
     blunderPct: +((100 * losses.filter((l) => l >= 20).length) / n).toFixed(1),
     mistakePct: +((100 * losses.filter((l) => l >= 10).length) / n).toFixed(1),
@@ -105,7 +118,11 @@ if (isMainThread) {
         }),
     ),
   );
-  const all = { losses: results.flatMap((r) => r.losses), punished: results.flatMap((r) => r.punished) };
+  const all = {
+    losses: results.flatMap((r) => r.losses),
+    punished: results.flatMap((r) => r.punished),
+    perGame: results.flatMap((r) => r.perGame),
+  };
   console.log(JSON.stringify({ file, games: games.length, depth, ...summary(all) }));
   process.exit(0);
 } else {

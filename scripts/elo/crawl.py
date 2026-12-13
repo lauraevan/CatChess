@@ -2,11 +2,11 @@
 
 Walks from player to player through public game archives (api.chess.com, no key needed):
 first down the rating ladder to each target, then sideways among players near it.
-Writes data/human-<rating>.pgn. Usage: python3 scripts/elo/crawl.py [games per rating]
+Writes data/human-<rating>.pgn. Usage: [TARGETS=200,300,...] python3 scripts/elo/crawl.py [games per rating]
 """
 import json, os, random, sys, time, urllib.request, urllib.error
 
-TARGETS = [300, 550, 800, 1039, 1320]
+TARGETS = [int(t) for t in os.environ['TARGETS'].split(',')] if os.environ.get('TARGETS') else [300, 550, 800, 1039, 1320]
 BAND = 60          # both players within ±BAND of the target
 WANT = int(sys.argv[1]) if len(sys.argv) > 1 else 120
 UA = {'User-Agent': 'cat-chess-calibration/1.0'}
@@ -61,7 +61,7 @@ for target in sorted(TARGETS, reverse=True):
     print(f'{target}: reached {user} (~{mine}) after {hop} hops', flush=True)
     # 2. Wander among players near the target, keeping games where both sides are in the band.
     seen_games, seen_users, queue, kept = set(), set(), [user], []
-    while queue and len(kept) < WANT and len(seen_users) < 200:
+    while queue and len(kept) < WANT and len(seen_users) < 400:
         u = queue.pop(random.randrange(len(queue)))
         if u.lower() in seen_users: continue
         seen_users.add(u.lower())

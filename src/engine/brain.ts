@@ -1,6 +1,6 @@
 // The "brain" turns Stockfish's analysis into a move a cat of a given rating would play.
 // It is pure logic so the browser game and the Node calibration script share it.
-import { Chess, type Move } from 'chess.js';
+import { Chess, type Color, type Move, type Square } from 'chess.js';
 
 /** One engine candidate: a UCI move and its score in centipawns from the mover's point of view. */
 export interface Candidate {
@@ -56,7 +56,25 @@ export interface AttentionStyle {
   temperature: number;
 }
 
-export type Style = HumanStyle | EloStyle | AttentionStyle;
+/**
+ * A true beginner: never looks at the opponent's replies. Each move is judged by what it does
+ * right now: grabbing a piece, giving check, mating, promoting. Only sometimes does it check
+ * whether the square it lands on is attacked, or notice that one of its own pieces is hanging.
+ * So it takes defended pieces, leaves pieces en prise and walks into one-move tricks.
+ */
+export interface BeginnerStyle {
+  kind: 'beginner';
+  /** Chance of noticing that a move captures something. */
+  grab: number;
+  /** Chance, per move considered, of checking whether the piece will be safe (and whether it is attacked now). */
+  look: number;
+  /** Chance of seeing a mate in one. */
+  mateSeen: number;
+  /** Random noise (centipawns, standard deviation) added to every move's value. */
+  noise: number;
+}
+
+export type Style = HumanStyle | EloStyle | AttentionStyle | BeginnerStyle;
 
 export interface Decision {
   uci: string;
@@ -98,6 +116,7 @@ export async function chooseMove(fen: string, style: Style, analyser: Analyser, 
   if (moves.length === 0) throw new Error('No legal moves');
 
   if (style.kind === 'attention') return attentionMove(chess, moves, style, analyser, rng);
+  if (style.kind === 'beginner') return beginnerMove(chess, moves, style, analyser, rng);
 
   if (style.kind === 'elo') {
     const uci = await analyser.limitedMove(fen, style.elo, style.movetimeMs);
@@ -139,6 +158,62 @@ export async function chooseMove(fen: string, style: Style, analyser: Analyser, 
   const weights = scored.map((x) => Math.exp((x.s - top) / style.temperature));
   const chosen = pickWeighted(scored, weights, rng).c;
   return { uci: chosen.uci, bestScore: best, loss: best === null ? null : best - chosen.score, impulsive: false };
+}
+
+const VALUE: Record<string, number> = { p: 100, n: 300, b: 300, r: 500, q: 900, k: 0 };
+
+/** What a piece on `square` stands to lose there: all of it if undefended, else the trade's difference. */
+function risk(chess: Chess, square: Square, piece: string, us: Color): number {
+  const them: Color = us === 'w' ? 'b' : 'w';
+  const attackers = chess.attackers(square, them);
+  if (attackers.length === 0) return 0;
+  const cheapest = Math.min(...attackers.map((sq) => VALUE[chess.get(sq)!.type]));
+  const defended = chess.attackers(square, us).length > 0;
+  return defended ? Math.max(0, VALUE[piece] - cheapest) : VALUE[piece];
+}
+
+/** What a beginner has been told: get the center pawns out, bring out knights and bishops, castle. */
+function habit(chess: Chess, m: Move): number {
+  const opening = chess.moveNumber() <= 10;
+  if (m.san.startsWith('O-O')) return 60;
+  if (m.piece === 'k') return -40;
+  if (!opening) return m.piece === 'p' ? 10 : 0; // later on, pawns get pushed for no reason
+  const home = m.color === 'w' ? '1' : '8';
+  if ((m.piece === 'n' || m.piece === 'b') && m.from[1] === home) return 45;
+  if (m.piece === 'p' && 'de'.includes(m.from[0]) && chess.moveNumber() <= 4) return 50;
+  if (m.piece === 'r') return -25;
+  return 0;
+}
+
+async function beginnerMove(chess: Chess, moves: Move[], style: BeginnerStyle, analyser: Analyser, rng: Rng): Promise<Decision> {
+  const us = chess.turn();
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
+  let bestMove = moves[0];
+  let bestValue = -Infinity;
+  for (const m of moves) {
+    let v = gauss() * style.noise;
+    if (m.san.endsWith('#') && rng() < style.mateSeen) v += 10000;
+    if (m.captured && rng() < style.grab) v += VALUE[m.captured];
+    if (m.promotion) v += VALUE[m.promotion] - 100;
+    if (m.san.includes('+')) v += 40;
+    v += habit(chess, m);
+    if (rng() < style.look) {
+      v += risk(chess, m.from, m.piece, us); // rescuing a piece that is attacked now
+      const after = new Chess(chess.fen());
+      after.move(m);
+      v -= risk(after, m.to, m.promotion ?? m.piece, us);
+    }
+    if (v > bestValue) {
+      bestValue = v;
+      bestMove = m;
+    }
+  }
+  // The engine is asked only so the game can tell when the cat blundered.
+  const candidates = await analyser.analyse(chess.fen(), moves.length, 6);
+  const best = candidates.length ? Math.max(...candidates.map((c) => c.score)) : null;
+  const uci = uciOf(bestMove);
+  const raw = candidates.find((c) => c.uci === uci)?.score;
+  return { uci, bestScore: best, loss: best !== null && raw !== undefined ? best - raw : null, impulsive: false };
 }
 
 /** Mate scores squashed to just beyond any normal eval (shorter mates rank higher). */
