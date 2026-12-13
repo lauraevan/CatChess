@@ -94,11 +94,21 @@ function renderHome() {
     setMuted(!isMuted());
     (e.currentTarget as HTMLElement).textContent = isMuted() ? '🔇' : '🔊';
   });
-  el.querySelector('.reset')!.addEventListener('click', () => {
-    if (confirm('Reset all progress? The cats will forget you ever beat them.')) {
-      progress.resetProgress();
-      renderHome();
+  // An in-page confirm: browser dialogs are blocked where the game is embedded.
+  let armed = false;
+  el.querySelector('.reset')!.addEventListener('click', (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (!armed) {
+      armed = true;
+      b.textContent = 'Really reset? The cats will forget you. Click again.';
+      setTimeout(() => {
+        armed = false;
+        if (b.isConnected) b.textContent = 'Reset progress';
+      }, 4000);
+      return;
     }
+    progress.resetProgress();
+    renderHome();
   });
   el.querySelector('.resume-btn')?.addEventListener('click', () => {
     const g = progress.loadGame()!;
