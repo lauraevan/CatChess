@@ -38,7 +38,25 @@ export interface EloStyle {
   movetimeMs: number;
 }
 
-export type Style = HumanStyle | EloStyle;
+/**
+ * A cat that plays like a person scanning the board: each turn it only notices some of its
+ * legal moves, then picks a good one among those. Captures, checks and moving a piece that is
+ * under attack catch the eye more often. This is how low-rated people really lose games: they
+ * miss the piece you left hanging, and they miss your threat against theirs.
+ */
+export interface AttentionStyle {
+  kind: 'attention';
+  /** Search depth used to judge each noticed move. */
+  depth: number;
+  /** Chance of noticing an ordinary move. */
+  notice: number;
+  /** Chance of noticing a capture, a check, or a move of a piece that is under attack. */
+  noticeSalient: number;
+  /** Softmax temperature in centipawns among the noticed moves. */
+  temperature: number;
+}
+
+export type Style = HumanStyle | EloStyle | AttentionStyle;
 
 export interface Decision {
   uci: string;
@@ -78,6 +96,8 @@ export async function chooseMove(fen: string, style: Style, analyser: Analyser, 
   const chess = new Chess(fen);
   const moves = chess.moves({ verbose: true });
   if (moves.length === 0) throw new Error('No legal moves');
+
+  if (style.kind === 'attention') return attentionMove(chess, moves, style, analyser, rng);
 
   if (style.kind === 'elo') {
     const uci = await analyser.limitedMove(fen, style.elo, style.movetimeMs);
@@ -119,6 +139,33 @@ export async function chooseMove(fen: string, style: Style, analyser: Analyser, 
   const weights = scored.map((x) => Math.exp((x.s - top) / style.temperature));
   const chosen = pickWeighted(scored, weights, rng).c;
   return { uci: chosen.uci, bestScore: best, loss: best === null ? null : best - chosen.score, impulsive: false };
+}
+
+/** Mate scores squashed to just beyond any normal eval (shorter mates rank higher). */
+function squash(s: number): number {
+  if (Math.abs(s) > MATE_SCORE / 2) {
+    const n = (MATE_SCORE - Math.abs(s)) / 100;
+    return Math.sign(s) * (3000 + Math.max(0, 50 - n) * 10);
+  }
+  return Math.max(-2900, Math.min(2900, s));
+}
+
+async function attentionMove(chess: Chess, moves: Move[], style: AttentionStyle, analyser: Analyser, rng: Rng): Promise<Decision> {
+  const candidates = await analyser.analyse(chess.fen(), moves.length, style.depth);
+  const score = new Map(candidates.map((c) => [c.uci, c.score]));
+  const best = candidates.length ? Math.max(...candidates.map((c) => c.score)) : null;
+  const them = chess.turn() === 'w' ? 'b' : 'w';
+  const salient = (m: Move) => !!m.captured || m.san.includes('+') || chess.isAttacked(m.from, them);
+  let noticed = moves.filter((m) => rng() < (salient(m) ? style.noticeSalient : style.notice));
+  if (noticed.length === 0) noticed = [moves[Math.floor(rng() * moves.length)]];
+  // A move the engine did not score (rare) is judged as the worst scored move.
+  const worst = candidates.length ? Math.min(...candidates.map((c) => c.score)) : 0;
+  const scored = noticed.map((m) => ({ m, s: squash(score.get(uciOf(m)) ?? worst) }));
+  const top = Math.max(...scored.map((x) => x.s));
+  const chosen = pickWeighted(scored, scored.map((x) => Math.exp((x.s - top) / style.temperature)), rng);
+  const uci = uciOf(chosen.m);
+  const raw = score.get(uci);
+  return { uci, bestScore: best, loss: best !== null && raw !== undefined ? best - raw : null, impulsive: false };
 }
 
 /** Parses a UCI "info" line into a candidate, or null. Mate scores become huge centipawn values. */
