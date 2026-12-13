@@ -2,12 +2,14 @@ import './style.css';
 import { CATS, catById, HEAD_PHOTOS, LADDER, toLine, type CatId } from './cats';
 import { GameScreen } from './game';
 import * as progress from './progress';
-import { isMuted, play as sound, setMuted } from './sound';
+import { play as sound } from './sound';
+import { applyBoardTheme, pieceUrl } from './settings';
+import { openSettings } from './settingsPanel';
 import { getEngine } from './engine/browser';
 
 const app = document.getElementById('app')!;
+applyBoardTheme();
 let current: GameScreen | null = null;
-const BASE = import.meta.env.BASE_URL;
 
 // ---------- routing: #  →  home, #nora  →  pre-game, #play  →  the current game ----------
 
@@ -48,9 +50,9 @@ function renderHome() {
   const savedCat = saved ? catById(saved.catId) : null;
   el.innerHTML = `
     <header class="hero">
-      <div class="logo"><img src="${BASE}pieces/wN.svg" alt=""><span>Cat Chess</span></div>
+      <div class="logo"><img src="${pieceUrl('wN')}" alt=""><span>Cat Chess</span></div>
       <p class="sub">Four cats. One final boss. Climb the ladder.</p>
-      <button class="ghost mute" title="Sound">${isMuted() ? '🔇' : '🔊'}</button>
+      <button class="ghost gear" title="Settings">⚙︎ Settings</button>
     </header>
     ${
       savedCat
@@ -60,7 +62,7 @@ function renderHome() {
     <div class="ladder"></div>
     <footer class="foot">
       <button class="link reset">Reset progress</button>
-      <span>Engine: Stockfish (GPLv3) · Pieces: Colin M.L. Burnett (CC BY-SA 3.0)</span>
+      <span>Engine: Stockfish (GPLv3) · Pieces: sadsnake1 (CC BY-NC-SA 4.0), Armando Hernandez Marroquin and Colin M.L. Burnett (GPLv2+)</span>
     </footer>`;
   const ladder = el.querySelector('.ladder')!;
   LADDER.forEach((id, i) => {
@@ -90,10 +92,7 @@ function renderHome() {
     card.addEventListener('click', () => playCat(id));
     ladder.append(card);
   });
-  el.querySelector('.mute')!.addEventListener('click', (e) => {
-    setMuted(!isMuted());
-    (e.currentTarget as HTMLElement).textContent = isMuted() ? '🔇' : '🔊';
-  });
+  el.querySelector('.gear')!.addEventListener('click', () => openSettings());
   // An in-page confirm: browser dialogs are blocked where the game is embedded.
   let armed = false;
   el.querySelector('.reset')!.addEventListener('click', (e) => {
@@ -139,9 +138,9 @@ function renderPregame(id: CatId) {
         <p class="bio">${c.bio}</p>
         <div class="pick-label">Play as</div>
         <div class="colors">
-          <button data-c="w" title="White"><span class="king w"></span>White</button>
-          <button data-c="r" class="sel" title="Random"><span class="king r"></span>Random</button>
-          <button data-c="b" title="Black"><span class="king b"></span>Black</button>
+          <button data-c="w" title="White"><span class="king"><img src="${pieceUrl('wK')}" alt=""></span>White</button>
+          <button data-c="r" class="sel" title="Random"><span class="king half"><img src="${pieceUrl('wK')}" alt=""><img src="${pieceUrl('bK')}" alt=""></span>Random</button>
+          <button data-c="b" title="Black"><span class="king"><img src="${pieceUrl('bK')}" alt=""></span>Black</button>
         </div>
         <button class="primary play">Play</button>
       </div>

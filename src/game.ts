@@ -6,6 +6,8 @@ import { chooseMove } from './engine/brain';
 import { getEngine } from './engine/browser';
 import { play as sound } from './sound';
 import * as progress from './progress';
+import { onChange as onSettingsChange } from './settings';
+import { openSettings } from './settingsPanel';
 
 export interface GameHandlers {
   home(): void;
@@ -37,6 +39,7 @@ export class GameScreen {
   private sequenceToken = 0;
   private resignArmed = false;
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
+  private unsubscribe: () => void = () => {};
 
   private $ = <T extends HTMLElement = HTMLElement>(sel: string) => this.el.querySelector(sel) as T;
 
@@ -66,6 +69,10 @@ export class GameScreen {
     }
     this.bind();
     document.addEventListener('keydown', this.keyHandler);
+    this.unsubscribe = onSettingsChange(() => {
+      this.board.refreshPieceImages();
+      this.renderBars();
+    });
     this.refresh(false);
     void getEngine().newGame();
     if (resumeMoves.length) this.say({ text: '...where were we?' }, 'start');
@@ -82,6 +89,8 @@ export class GameScreen {
     clearTimeout(this.idleTimer);
     clearTimeout(this.bubbleTimer);
     document.removeEventListener('keydown', this.keyHandler);
+    this.unsubscribe();
+    this.board.destroy();
   }
 
   private template() {
@@ -91,6 +100,7 @@ export class GameScreen {
         <button class="ghost back" title="Back to the cats">‹ Cats</button>
         <div class="title">Cat Chess</div>
         <div class="spacer"></div>
+        <button class="ghost gear" title="Settings">⚙︎</button>
       </header>
       <div class="layout">
         <div class="board-col">
@@ -135,6 +145,7 @@ export class GameScreen {
 
   private bind() {
     this.$('.back').addEventListener('click', () => this.handlers.home());
+    this.$('.gear').addEventListener('click', () => openSettings());
     this.$('.flip').addEventListener('click', () => {
       this.board.setOrientation(this.board.getOrientation() === 'w' ? 'b' : 'w');
       this.renderBars();
@@ -193,8 +204,11 @@ export class GameScreen {
     const token = this.token;
     const fen = this.chess.fen();
     this.setThinking(true);
+    // Take a human amount of time: quicker in the opening and with only one legal move.
     const [min, max] = this.cat.think;
-    const delay = min + Math.random() * (max - min) * (this.chess.history().length < 4 ? 0.5 : 1);
+    let delay = min + Math.random() * (max - min);
+    if (this.chess.history().length < 6) delay *= 0.7;
+    if (this.chess.moves().length === 1) delay = Math.min(delay, 900);
     try {
       const [d] = await Promise.all([chooseMove(fen, this.cat.style, getEngine()), sleep(delay)]);
       if (token !== this.token || this.over) return;
@@ -249,6 +263,7 @@ export class GameScreen {
 
   private setThinking(on: boolean) {
     this.$('.dots').hidden = !on;
+    this.$('.catcard').classList.toggle('thinking', on);
   }
 
   private armIdle() {

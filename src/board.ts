@@ -1,4 +1,6 @@
 // The chessboard: rendering, animation, drag-and-drop, click-to-move, promotion picker and right-click arrows.
+import { pieceUrl as setUrl } from './settings';
+
 export type Color = 'w' | 'b';
 export type PieceCode = `${Color}${'P' | 'N' | 'B' | 'R' | 'Q' | 'K'}`;
 export type Square = string; // "e4"
@@ -13,8 +15,7 @@ export interface BoardCallbacks {
 }
 
 const FILES = 'abcdefgh';
-const BASE: string = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
-export const pieceUrl = (p: PieceCode) => `${BASE}pieces/${p}.svg`;
+export const pieceUrl = (p: PieceCode) => setUrl(p);
 
 function parseFen(fen: string): Map<Square, PieceCode> {
   const map = new Map<Square, PieceCode>();
@@ -58,6 +59,8 @@ export class Board {
   private marks = new Set<Square>();
   private rightStart: Square | null = null;
   private promo: HTMLDivElement | null = null;
+  private moveListener = (e: PointerEvent) => this.onMoveEvt(e);
+  private upListener = (e: PointerEvent) => this.onUp(e);
 
   constructor(parent: HTMLElement, private cb: BoardCallbacks) {
     this.el = document.createElement('div');
@@ -73,10 +76,20 @@ export class Board {
     parent.append(this.el);
     for (let i = 0; i < 64; i++) this.squaresEl.append(document.createElement('div'));
     this.el.addEventListener('pointerdown', (e) => this.onDown(e));
-    window.addEventListener('pointermove', (e) => this.onMoveEvt(e));
-    window.addEventListener('pointerup', (e) => this.onUp(e));
+    window.addEventListener('pointermove', this.moveListener);
+    window.addEventListener('pointerup', this.upListener);
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
     this.renderSquares();
+  }
+
+  destroy() {
+    window.removeEventListener('pointermove', this.moveListener);
+    window.removeEventListener('pointerup', this.upListener);
+  }
+
+  /** Redraws every piece with the current piece set. */
+  refreshPieceImages() {
+    for (const p of this.pieces) p.el.style.backgroundImage = `url(${pieceUrl(p.code)})`;
   }
 
   setOrientation(c: Color) {

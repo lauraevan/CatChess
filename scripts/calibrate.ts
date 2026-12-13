@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { Chess } from 'chess.js';
 import { chooseMove, type Style } from '../src/engine/brain';
 import { UciEngine } from '../src/engine/uci';
-import { CATS, type CatId } from '../src/cats';
+import { CATS } from '../src/cats';
 
 const require = createRequire(import.meta.url);
 const sfFactory = require('stockfish');
@@ -18,7 +18,9 @@ function makeEngine(): Promise<UciEngine> {
   });
 }
 
-const styleOf = (id: CatId): Style => CATS.find((c) => c.id === id)!.style;
+// Extra styles to try, by name, as JSON in the STYLES environment variable: STYLES='{"x":{...}}' npm run calibrate -- 20 x-nora
+const EXTRA: Record<string, Style> = JSON.parse(process.env.STYLES ?? '{}');
+const styleOf = (id: string): Style => EXTRA[id] ?? CATS.find((c) => c.id === id)!.style;
 
 async function play(white: Style, black: Style, eng: UciEngine): Promise<number> {
   const g = new Chess();
@@ -34,7 +36,9 @@ async function play(white: Style, black: Style, eng: UciEngine): Promise<number>
 
 const games = parseInt(process.argv[2] ?? '20', 10);
 const filter = process.argv[3];
-const pairs: [CatId, CatId][] = [['nora', 'lance'], ['lance', 'sonny'], ['sonny', 'eric'], ['eric', 'hydra']];
+const pairs: [string, string][] = filter && filter.includes('-') && !filter.startsWith('-')
+  ? [filter.split('-') as [string, string]]
+  : [['nora', 'lance'], ['lance', 'sonny'], ['sonny', 'eric'], ['eric', 'hydra']];
 const eng = await makeEngine();
 for (const [a, b] of pairs) {
   if (filter && filter !== `${a}-${b}`) continue;

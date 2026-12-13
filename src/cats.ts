@@ -55,8 +55,8 @@ export const CATS: Cat[] = [
     avatar: p('nora'),
     tagline: 'Chaotic. Excited. Has never once thought before moving.',
     bio: 'Nora learned chess yesterday by knocking the pieces off the table. She thinks the horsey is the best piece because it jumps.',
-    style: { kind: 'human', depth: 4, multipv: 12, temperature: 260, randomRate: 0.3, captureLove: 200, checkLove: 120 },
-    think: [500, 1500],
+    style: { kind: 'human', depth: 3, multipv: 15, temperature: 400, randomRate: 0.5, captureLove: 250, checkLove: 150 },
+    think: [1600, 4200],
     lines: {
       intro: ['hi!! hi!!! are we playing?? we are playing!!', 'i brought my favorite piece. it is the horsey.'],
       start: ['ok go go go go', 'zoomies activated', 'i am going to win (i think)'],
@@ -83,8 +83,8 @@ export const CATS: Cat[] = [
     avatar: p('lance'),
     tagline: 'Calm, smug, and confidently wrong.',
     bio: 'Lance has the energy of someone who has read the first page of a chess book and skimmed the rest. Every blunder was intentional. Just ask him.',
-    style: { kind: 'human', depth: 5, multipv: 10, temperature: 205, randomRate: 0.21, captureLove: 140, checkLove: 90 },
-    think: [700, 1800],
+    style: { kind: 'human', depth: 4, multipv: 12, temperature: 260, randomRate: 0.3, captureLove: 200, checkLove: 120 },
+    think: [2000, 5200],
     lines: {
       intro: ['Ah. A challenger. How quaint.', 'I suppose I could spare you a game.'],
       start: ['Let us begin. Try to keep up.', 'I have already seen how this ends.'],
@@ -111,8 +111,8 @@ export const CATS: Cat[] = [
     avatar: p('sonny'),
     tagline: 'Half asleep. Fully dangerous when you slip up.',
     bio: 'Sonny plays every game from a nap. He looks like he is not paying attention. He is not. But the moment you hang a piece, his eyes open.',
-    style: { kind: 'human', depth: 5, multipv: 10, temperature: 150, randomRate: 0.14, captureLove: 90, checkLove: 60 },
-    think: [900, 2200],
+    style: { kind: 'human', depth: 5, multipv: 10, temperature: 205, randomRate: 0.21, captureLove: 140, checkLove: 90 },
+    think: [2600, 7000],
     lines: {
       intro: ['...mm? oh. chess. ok.', '*yawns* sure. one game.'],
       start: ['wake me up when it is my turn', 'zzz... ok, ready.'],
@@ -139,8 +139,8 @@ export const CATS: Cat[] = [
     avatar: p('eric'),
     tagline: 'Wide-eyed. Intense. Takes this way too seriously.',
     bio: 'Eric stares at the board without blinking. He has watched every chess video on the family laptop. Twice. He is not here to have fun.',
-    style: { kind: 'human', depth: 6, multipv: 8, temperature: 110, randomRate: 0.09, captureLove: 60, checkLove: 40 },
-    think: [1000, 2600],
+    style: { kind: 'human', depth: 5, multipv: 10, temperature: 150, randomRate: 0.14, captureLove: 90, checkLove: 60 },
+    think: [3000, 8000],
     lines: {
       intro: ['I have been studying.', 'I have been expecting you.'],
       start: ['I do not blink. You will blink first.', 'Prepare yourself.'],
@@ -167,8 +167,8 @@ export const CATS: Cat[] = [
     avatar: p('hydra-avatar'),
     tagline: 'Three heads. One mind. It has already seen this game.',
     bio: 'Nora, Lance and Eric, joined into one ancient creature. The Hydra has watched ten thousand games from the windowsill. It has stopped being surprised.',
-    style: { kind: 'human', depth: 7, multipv: 8, temperature: 70, randomRate: 0.045, captureLove: 30, checkLove: 20 },
-    think: [1200, 2800],
+    style: { kind: 'human', depth: 6, multipv: 8, temperature: 104, randomRate: 0.083, captureLove: 55, checkLove: 35 },
+    think: [3500, 9000],
     lines: {
       intro: [
         { head: 'all', text: 'We have been waiting for you.' },

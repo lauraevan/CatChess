@@ -32,18 +32,22 @@ and sometimes ignore the engine entirely to play on instinct. The settings for e
 `src/cats.ts` (`style`).
 
 `npm run calibrate` plays the cats against each other in Node to check that each rung of the
-ladder is about the right distance above the one below (40 games per pairing):
+ladder is about the right distance above the one below:
 
-| Pairing | Target gap | Measured |
-|---------|-----------:|---------:|
-| Nora → Lance | 250 | 241 |
-| Lance → Sonny | 250 | 228 |
-| Sonny → Eric | 239 | 215 |
-| Eric → Hydra | 281 | 255 |
+| Pairing | Target gap | Measured | Games |
+|---------|-----------:|---------:|------:|
+| Nora → Lance | 250 | 207 | 60 |
+| Lance → Sonny | 250 | 241 | 40 |
+| Sonny → Eric | 239 | 228 | 40 |
+| Eric → Hydra | 281 | 328 | 80 |
 
-The gaps between cats are measured. The absolute numbers are anchored on Nora playing like a 300
-(she hangs pieces most games), so treat them as approximate. Stockfish's own `UCI_Elo` limiter
-was tried for the Hydra and turned out far too weak at this level (Eric beat it 15 of 16 games).
+The gaps between cats are measured. The absolute numbers are anchored on Nora, who plays like a
+300: half her moves are on impulse, she grabs anything she can capture, and she often hangs pieces
+and misses mates. Treat them as approximate. Stockfish's own `UCI_Elo` limiter was tried for the
+Hydra and turned out far too weak at this level (Eric beat it 15 of 16 games).
+
+To try a style without editing the cats, pass it by name:
+`STYLES='{"test":{"kind":"human","depth":4,"multipv":12,"temperature":260,"randomRate":0.3,"captureLove":200,"checkLove":120}}' npm run calibrate -- 40 test-nora`
 
 ## Project layout
 
@@ -58,5 +62,8 @@ was tried for the Hydra and turned out far too weak at this level (Eric beat it 
 ## Credits
 
 - Chess engine: [Stockfish](https://stockfishchess.org/) via [stockfish.js](https://github.com/nmrugg/stockfish.js), GPLv3 (`public/engine/`)
-- Pieces: Colin M.L. Burnett's set, CC BY-SA 3.0
+- Pieces, via [lichess](https://github.com/lichess-org/lila):
+  - Staunty, Maestro, Cardinal and Fresca by sadsnake1, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (non-commercial use only)
+  - Merida by Armando Hernandez Marroquin, GPLv2+
+  - Classic by Colin M.L. Burnett, GPLv2+
 - Rules: [chess.js](https://github.com/jhlywa/chess.js), BSD-2
