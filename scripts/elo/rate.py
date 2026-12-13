@@ -3,7 +3,7 @@
   python3 scripts/elo/rate.py <human.jsonl> [cat.json ...]
 
 human.jsonl holds analyze.ts summaries of data/human-<rating>.pgn (one line per rating bucket).
-A smooth curve is fitted through them: log(mean loss per move) as a quadratic in rating, weighted
+A smooth falling curve is fitted through them: mean loss = c + a * exp(-rating / s), weighted
 by each bucket's standard error. A cat's rating is where its own mean loss meets the curve. The
 range given is a 68% interval (about ±1 standard error), from the cat's sampling error and the
 curve's, by simulation.
@@ -18,30 +18,25 @@ def bucket(d):
     return int(re.search(r'human-(\d+)', d['file']).group(1))
 
 def fit(points):
-    """Weighted least squares for y = a + b x + c x^2. points: (x, y, sigma)."""
-    S = [[0.0] * 3 for _ in range(3)]
-    v = [0.0] * 3
-    for x, y, s in points:
-        w = 1 / s ** 2
-        f = [1, x, x * x]
-        for i in range(3):
-            v[i] += w * f[i] * y
-            for j in range(3):
-                S[i][j] += w * f[i] * f[j]
-    # solve 3x3 by Gaussian elimination
-    A = [row[:] + [v[i]] for i, row in enumerate(S)]
-    for i in range(3):
-        p = max(range(i, 3), key=lambda r: abs(A[r][i]))
-        A[i], A[p] = A[p], A[i]
-        for r in range(3):
-            if r != i:
-                k = A[r][i] / A[i][i]
-                A[r] = [a - k * b for a, b in zip(A[r], A[i])]
-    return [A[i][3] / A[i][i] for i in range(3)]
+    """Weighted least squares for y = c + a exp(-r / s), s by grid search. points: (r, y, sigma)."""
+    best = None
+    for s in range(150, 3001, 10):
+        # linear least squares in (c, a) for this s
+        Sw = Sx = Sxx = Sy = Sxy = 0.0
+        for r, y, sg in points:
+            w, x = 1 / sg ** 2, math.exp(-r / s)
+            Sw += w; Sx += w * x; Sxx += w * x * x; Sy += w * y; Sxy += w * x * y
+        det = Sw * Sxx - Sx * Sx
+        a = (Sw * Sxy - Sx * Sy) / det
+        c = (Sy - a * Sx) / Sw
+        err = sum(((c + a * math.exp(-r / s)) - y) ** 2 / sg ** 2 for r, y, sg in points)
+        if best is None or err < best[0]:
+            best = (err, c, a, s)
+    return best[1:]
 
 def curve(coef, r):
-    x = (r - 800) / 1000
-    return math.exp(coef[0] + coef[1] * x + coef[2] * x * x)
+    c, a, s = coef
+    return c + a * math.exp(-r / s)
 
 def invert(coef, loss, lo=0, hi=2200):
     # mean loss falls as rating rises; bisection on the fitted curve
@@ -57,7 +52,7 @@ def fit_humans(humans, jitter=False):
     pts = []
     for d in humans:
         y = d['meanLoss'] + (random.gauss(0, d['meanLossSE']) if jitter else 0)
-        pts.append(((bucket(d) - 800) / 1000, math.log(y), d['meanLossSE'] / d['meanLoss']))
+        pts.append((bucket(d), y, d['meanLossSE']))
     return fit(pts)
 
 def main():
@@ -74,7 +69,7 @@ def main():
             est = invert(coef, d['meanLoss'])
             sims = sorted(
                 invert(fit_humans(humans, True), d['meanLoss'] + random.gauss(0, d['meanLossSE']))
-                for _ in range(2000)
+                for _ in range(300)
             )
             lo, hi = sims[int(0.16 * len(sims))], sims[int(0.84 * len(sims))]
             print(f'{d["file"]}: mean loss {d["meanLoss"]:.2f} ±{d["meanLossSE"]:.2f} -> rating {est:.0f}'

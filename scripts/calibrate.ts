@@ -6,6 +6,7 @@ import { Chess } from 'chess.js';
 import { chooseMove, type Style } from '../src/engine/brain';
 import { UciEngine } from '../src/engine/uci';
 import { CATS } from '../src/cats';
+import { loadMaiaNode } from './elo/maia-node';
 
 const require = createRequire(import.meta.url);
 const sfFactory = require('stockfish');
@@ -39,6 +40,7 @@ const filter = process.argv[3];
 const pairs: [string, string][] = filter && filter.includes('-') && !filter.startsWith('-')
   ? [filter.split('-') as [string, string]]
   : [['nora', 'lance'], ['lance', 'sonny'], ['sonny', 'eric'], ['eric', 'hydra']];
+await loadMaiaNode();
 const eng = await makeEngine();
 for (const [a, b] of pairs) {
   if (filter && filter !== `${a}-${b}`) continue;

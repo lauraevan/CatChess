@@ -74,7 +74,26 @@ export interface BeginnerStyle {
   noise: number;
 }
 
-export type Style = HumanStyle | EloStyle | AttentionStyle | BeginnerStyle;
+/**
+ * Maia-3, a network trained on real games: it plays the move a person of `elo` would play,
+ * sampled from how often such people play each move (so it blunders as often as they do).
+ */
+export interface MaiaStyle {
+  kind: 'maia';
+  /** Rating passed to the network (its own lichess-blitz scale; see README for chess.com). */
+  elo: number;
+  /** 1 = sample exactly as people do; lower = stick to the most popular move more often. */
+  temperature: number;
+}
+
+export type Style = HumanStyle | EloStyle | AttentionStyle | BeginnerStyle | MaiaStyle;
+
+/** Probability of each legal move from Maia; set by whoever can run the network. */
+export type MaiaSource = (fen: string, elo: number, oppoElo: number) => Promise<{ move: Move; p: number }[]>;
+let maiaSource: MaiaSource | null = null;
+export function setMaiaSource(src: MaiaSource): void {
+  maiaSource = src;
+}
 
 export interface Decision {
   uci: string;
@@ -117,6 +136,7 @@ export async function chooseMove(fen: string, style: Style, analyser: Analyser, 
 
   if (style.kind === 'attention') return attentionMove(chess, moves, style, analyser, rng);
   if (style.kind === 'beginner') return beginnerMove(chess, moves, style, analyser, rng);
+  if (style.kind === 'maia') return maiaMove(chess, style, analyser, rng);
 
   if (style.kind === 'elo') {
     const uci = await analyser.limitedMove(fen, style.elo, style.movetimeMs);
@@ -212,6 +232,22 @@ async function beginnerMove(chess: Chess, moves: Move[], style: BeginnerStyle, a
   const candidates = await analyser.analyse(chess.fen(), moves.length, 6);
   const best = candidates.length ? Math.max(...candidates.map((c) => c.score)) : null;
   const uci = uciOf(bestMove);
+  const raw = candidates.find((c) => c.uci === uci)?.score;
+  return { uci, bestScore: best, loss: best !== null && raw !== undefined ? best - raw : null, impulsive: false };
+}
+
+async function maiaMove(chess: Chess, style: MaiaStyle, analyser: Analyser, rng: Rng): Promise<Decision> {
+  if (!maiaSource) throw new Error('Maia is not loaded');
+  const fen = chess.fen();
+  // The engine runs alongside, only so the game can tell when the cat blundered.
+  const [policy, candidates] = await Promise.all([
+    maiaSource(fen, style.elo, style.elo),
+    analyser.analyse(fen, chess.moves().length, 6),
+  ]);
+  const weights = policy.map((x) => Math.pow(x.p, 1 / style.temperature));
+  const chosen = pickWeighted(policy, weights, rng).move;
+  const best = candidates.length ? Math.max(...candidates.map((c) => c.score)) : null;
+  const uci = uciOf(chosen);
   const raw = candidates.find((c) => c.uci === uci)?.score;
   return { uci, bestScore: best, loss: best !== null && raw !== undefined ? best - raw : null, impulsive: false };
 }

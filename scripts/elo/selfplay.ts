@@ -7,6 +7,7 @@ import { Chess } from 'chess.js';
 import { chooseMove, type Style } from '../../src/engine/brain';
 import { UciEngine } from '../../src/engine/uci';
 import { CATS } from '../../src/cats';
+import { loadMaiaNode } from './maia-node';
 
 const [name, gamesArg, out] = process.argv.slice(2);
 const EXTRA: Record<string, Style> = JSON.parse(process.env.STYLES ?? '{}');
@@ -16,6 +17,7 @@ const require = createRequire(import.meta.url);
 const subs: ((l: string) => void)[] = [];
 const sf = require('stockfish')('lite-single', (line: string) => subs.forEach((s) => s(line)));
 const eng = new UciEngine({ send: (c) => sf.processCommand(c), onLine: (cb) => subs.push(cb) });
+await loadMaiaNode();
 
 const pgns: string[] = [];
 for (let i = 0; i < parseInt(gamesArg, 10); i++) {

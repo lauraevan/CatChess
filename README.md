@@ -87,7 +87,12 @@ its "1320" 15 games out of 16).
 
 ## Credits
 
-- Chess engine: [Stockfish](https://stockfishchess.org/) via [stockfish.js](https://github.com/nmrugg/stockfish.js), GPLv3 (`public/engine/`)
+- How the cats choose moves: [Maia-3](https://github.com/CSSLab/maia3) by the University of Toronto's
+  Computational Social Science Lab (Monroe, Eilender, Chalmers, Tang, Anderson, *Chessformer*, ICLR 2026),
+  AGPLv3 (`public/engine/COPYING-maia3.txt`); the 5M model as converted to ONNX by
+  [bqrio/maia3-onnx](https://huggingface.co/bqrio/maia3-onnx), run with
+  [onnxruntime-web](https://onnxruntime.ai/) (MIT)
+- Chess engine (blunder detection and the backup style): [Stockfish](https://stockfishchess.org/) via [stockfish.js](https://github.com/nmrugg/stockfish.js), GPLv3 (`public/engine/`)
 - Pieces, via [lichess](https://github.com/lichess-org/lila):
   - Staunty, Maestro, Cardinal and Fresca by sadsnake1, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (non-commercial use only)
   - Merida by Armando Hernandez Marroquin, GPLv2+

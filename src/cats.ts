@@ -37,6 +37,8 @@ export interface Cat {
   tagline: string;
   bio: string;
   style: Style;
+  /** Used if the style's engine cannot run (Maia failing to load). */
+  backup: Style;
   /** How long the cat "thinks" before moving, in ms (min, max). */
   think: [number, number];
   lines: Record<ChatEvent, (string | Line)[]>;
@@ -55,7 +57,8 @@ export const CATS: Cat[] = [
     avatar: p('nora'),
     tagline: 'Chaotic. Excited. Has never once thought before moving.',
     bio: 'Nora learned chess yesterday by knocking the pieces off the table. She thinks the horsey is the best piece because it jumps.',
-    style: { kind: 'beginner', grab: 0.85, look: 0.45, mateSeen: 0.6, noise: 55 },
+    style: { kind: 'maia', elo: 730, temperature: 1 },
+    backup: { kind: 'beginner', grab: 0.85, look: 0.45, mateSeen: 0.6, noise: 55 },
     think: [1600, 4200],
     lines: {
       intro: ['hi!! hi!!! are we playing?? we are playing!!', 'i brought my favorite piece. it is the horsey.'],
@@ -83,7 +86,8 @@ export const CATS: Cat[] = [
     avatar: p('lance'),
     tagline: 'Calm, smug, and confidently wrong.',
     bio: 'Lance has the energy of someone who has read the first page of a chess book and skimmed the rest. Every blunder was intentional. Just ask him.',
-    style: { kind: 'attention', depth: 6, notice: 0.21, noticeSalient: 0.55, temperature: 60 },
+    style: { kind: 'maia', elo: 1000, temperature: 1 },
+    backup: { kind: 'attention', depth: 6, notice: 0.21, noticeSalient: 0.55, temperature: 60 },
     think: [2000, 5200],
     lines: {
       intro: ['Ah. A challenger. How quaint.', 'I suppose I could spare you a game.'],
@@ -111,7 +115,8 @@ export const CATS: Cat[] = [
     avatar: p('sonny'),
     tagline: 'Half asleep. Fully dangerous when you slip up.',
     bio: 'Sonny plays every game from a nap. He looks like he is not paying attention. He is not. But the moment you hang a piece, his eyes open.',
-    style: { kind: 'attention', depth: 6, notice: 0.36, noticeSalient: 0.71, temperature: 60 },
+    style: { kind: 'maia', elo: 1270, temperature: 1 },
+    backup: { kind: 'attention', depth: 6, notice: 0.36, noticeSalient: 0.71, temperature: 60 },
     think: [2600, 7000],
     lines: {
       intro: ['...mm? oh. chess. ok.', '*yawns* sure. one game.'],
@@ -139,7 +144,8 @@ export const CATS: Cat[] = [
     avatar: p('eric'),
     tagline: 'Wide-eyed. Intense. Takes this way too seriously.',
     bio: 'Eric stares at the board without blinking. He has watched every chess video on the family laptop. Twice. He is not here to have fun.',
-    style: { kind: 'attention', depth: 6, notice: 0.68, noticeSalient: 0.93, temperature: 60 },
+    style: { kind: 'maia', elo: 1530, temperature: 1 },
+    backup: { kind: 'attention', depth: 6, notice: 0.68, noticeSalient: 0.93, temperature: 60 },
     think: [3000, 8000],
     lines: {
       intro: ['I have been studying.', 'I have been expecting you.'],
@@ -167,7 +173,8 @@ export const CATS: Cat[] = [
     avatar: p('hydra-avatar'),
     tagline: 'Three heads. One mind. It has already seen this game.',
     bio: 'Nora, Lance and Eric, joined into one ancient creature. The Hydra has watched ten thousand games from the windowsill. It has stopped being surprised.',
-    style: { kind: 'attention', depth: 7, notice: 0.77, noticeSalient: 0.96, temperature: 55 },
+    style: { kind: 'maia', elo: 1830, temperature: 1 },
+    backup: { kind: 'attention', depth: 7, notice: 0.77, noticeSalient: 0.96, temperature: 55 },
     think: [3500, 9000],
     lines: {
       intro: [

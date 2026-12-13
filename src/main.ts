@@ -5,7 +5,7 @@ import * as progress from './progress';
 import { play as sound } from './sound';
 import { applyBoardTheme, pieceUrl } from './settings';
 import { openSettings } from './settingsPanel';
-import { getEngine } from './engine/browser';
+import { getEngine, loadMaia } from './engine/browser';
 
 const app = document.getElementById('app')!;
 applyBoardTheme();
@@ -178,7 +178,8 @@ function renderPregame(id: CatId) {
     if (i < intro.length) setTimeout(speak, 2600);
   };
   speak();
-  void getEngine(); // warm up the engine while the player picks a colour
+  void getEngine(); // warm up the engines while the player picks a colour
+  loadMaia().catch(() => {});
 }
 
 function startGame(id: CatId, color: 'w' | 'b', moves: string[] = []) {

@@ -3,7 +3,7 @@ import { Chess, type Move } from 'chess.js';
 import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
 import { catById, HEAD_PHOTOS, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
 import { chooseMove } from './engine/brain';
-import { getEngine } from './engine/browser';
+import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
 import * as progress from './progress';
 import { onChange as onSettingsChange } from './settings';
@@ -200,6 +200,20 @@ export class GameScreen {
     this.nextTurn();
   }
 
+  /** The cat's move; if Maia cannot load here, the cat falls back to its backup style. */
+  private async pickMove(fen: string) {
+    let style = this.cat.style;
+    if (style.kind === 'maia') {
+      try {
+        await loadMaia();
+      } catch (e) {
+        console.warn('Maia did not load, using the backup style', e);
+        style = this.cat.backup;
+      }
+    }
+    return chooseMove(fen, style, getEngine());
+  }
+
   private async catMove() {
     const token = this.token;
     const fen = this.chess.fen();
@@ -210,7 +224,7 @@ export class GameScreen {
     if (this.chess.history().length < 6) delay *= 0.7;
     if (this.chess.moves().length === 1) delay = Math.min(delay, 900);
     try {
-      const [d] = await Promise.all([chooseMove(fen, this.cat.style, getEngine()), sleep(delay)]);
+      const [d] = await Promise.all([this.pickMove(fen), sleep(delay)]);
       if (token !== this.token || this.over) return;
       this.setThinking(false);
       const before = this.lastEval;
