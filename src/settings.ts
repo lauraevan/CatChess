@@ -9,21 +9,22 @@ export const PIECE_SETS = [
 ] as const;
 
 export const BOARD_THEMES = [
-  { id: 'meadow', name: 'Meadow', light: '#f1f6d8', dark: '#64b04a' },
-  { id: 'lagoon', name: 'Lagoon', light: '#e6f3ff', dark: '#4a8fe0' },
-  { id: 'candy', name: 'Candy', light: '#ffeaf3', dark: '#e9699d' },
-  { id: 'sunset', name: 'Sunset', light: '#fff0d6', dark: '#f0874a' },
-  { id: 'sage', name: 'Sage', light: '#efe6d2', dark: '#8fa37a' },
-  { id: 'walnut', name: 'Walnut', light: '#f0d9b5', dark: '#b58863' },
-  { id: 'ocean', name: 'Ocean', light: '#dee3e6', dark: '#8ca2ad' },
-  { id: 'slate', name: 'Slate', light: '#d9d9d9', dark: '#6f7a86' },
-  { id: 'rose', name: 'Rose', light: '#f4e4e1', dark: '#c58f8a' },
+  { id: 'meadow', name: 'Meadow', light: '#f2f7d4', dark: '#5fae3c' },
+  { id: 'lagoon', name: 'Lagoon', light: '#e4f2ff', dark: '#3d8bf0' },
+  { id: 'candy', name: 'Candy', light: '#ffe7f2', dark: '#ee5f9b' },
+  { id: 'sunset', name: 'Sunset', light: '#fff0d2', dark: '#f5803c' },
+  { id: 'walnut', name: 'Walnut', light: '#f7dcae', dark: '#c9803f' },
+  { id: 'ocean', name: 'Ocean', light: '#dcf0f7', dark: '#3fa0c8' },
+  { id: 'rose', name: 'Rose', light: '#ffe5e2', dark: '#e07a73' },
+  { id: 'slate', name: 'Slate', light: '#dfe5ee', dark: '#5f7da3' },
+  { id: 'sage', name: 'Sage (calm)', light: '#efe6d2', dark: '#8fa37a' },
 ] as const;
 
 export type PieceSet = (typeof PIECE_SETS)[number]['id'];
 export type BoardTheme = (typeof BOARD_THEMES)[number]['id'];
 
-const KEY = 'catchess.settings.v1';
+const KEY = 'catchess.settings.v2';
+const OLD_KEY = 'catchess.settings.v1';
 const BASE: string = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
 interface Settings {
@@ -34,7 +35,7 @@ interface Settings {
 function load(): Settings {
   const d: Settings = { pieces: 'staunty', board: 'meadow' };
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? { pieces: JSON.parse(localStorage.getItem(OLD_KEY) ?? '{}').pieces };
     if (PIECE_SETS.some((p) => p.id === s.pieces)) d.pieces = s.pieces;
     if (BOARD_THEMES.some((b) => b.id === s.board)) d.board = s.board;
   } catch {
