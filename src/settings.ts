@@ -9,6 +9,10 @@ export const PIECE_SETS = [
 ] as const;
 
 export const BOARD_THEMES = [
+  { id: 'meadow', name: 'Meadow', light: '#f1f6d8', dark: '#64b04a' },
+  { id: 'lagoon', name: 'Lagoon', light: '#e6f3ff', dark: '#4a8fe0' },
+  { id: 'candy', name: 'Candy', light: '#ffeaf3', dark: '#e9699d' },
+  { id: 'sunset', name: 'Sunset', light: '#fff0d6', dark: '#f0874a' },
   { id: 'sage', name: 'Sage', light: '#efe6d2', dark: '#8fa37a' },
   { id: 'walnut', name: 'Walnut', light: '#f0d9b5', dark: '#b58863' },
   { id: 'ocean', name: 'Ocean', light: '#dee3e6', dark: '#8ca2ad' },
@@ -28,7 +32,7 @@ interface Settings {
 }
 
 function load(): Settings {
-  const d: Settings = { pieces: 'staunty', board: 'sage' };
+  const d: Settings = { pieces: 'staunty', board: 'meadow' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     if (PIECE_SETS.some((p) => p.id === s.pieces)) d.pieces = s.pieces;

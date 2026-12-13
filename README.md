@@ -53,7 +53,7 @@ was measured against real chess.com players:
 | Nora  | 300  | 730  | 329  | 296–360   | 150 |
 | Lance | 550  | 1000 | 543  | 501–586   | 150 |
 | Sonny | 800  | 1270 | 769  | 722–813   | 150 |
-| Eric  | 1039 | 1595 | ERIC | ERICRANGE | 400 |
+| Eric  | 1039 | 1595 | 1047 | 1000–1098 | 400 |
 | Hydra | 1320 | 1830 | 1328 | 1225–1423 | 150 |
 
 The higher the rating, the wider the range, because the human curve flattens: a 1300 and a 1500

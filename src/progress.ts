@@ -6,10 +6,30 @@ export interface Record3 {
   d: number;
 }
 
+/** Stars a cat can give: any win, a win with Black, a win in 25 moves or fewer. */
+export type Star = 'win' | 'black' | 'quick';
+export const STARS: { id: Star; label: string }[] = [
+  { id: 'win', label: 'Win a game' },
+  { id: 'black', label: 'Win with Black' },
+  { id: 'quick', label: 'Win in 25 moves or fewer' },
+];
+export const QUICK_MOVES = 25;
+
 interface Progress {
   beaten: CatId[];
   hydraSeen: boolean;
   records: Partial<Record<CatId, Record3>>;
+  stars: Partial<Record<CatId, Star[]>>;
+  streak: number;
+  bestStreak: number;
+}
+
+export interface Outcome {
+  /** The Hydra, when this win was the last of the four cats. */
+  unlocked: CatId | null;
+  newStars: Star[];
+  streak: number;
+  bestStreak: number;
 }
 
 export interface SavedGame {
@@ -21,12 +41,23 @@ export interface SavedGame {
 const KEY = 'catchess.progress.v1';
 const GAME_KEY = 'catchess.game.v1';
 
+function fresh(): Progress {
+  return { beaten: [], hydraSeen: false, records: {}, stars: {}, streak: 0, bestStreak: 0 };
+}
+
 function load(): Progress {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? '');
-    return { beaten: p.beaten ?? [], hydraSeen: !!p.hydraSeen, records: p.records ?? {} };
+    return {
+      beaten: p.beaten ?? [],
+      hydraSeen: !!p.hydraSeen,
+      records: p.records ?? {},
+      stars: p.stars ?? Object.fromEntries((p.beaten ?? []).map((id: CatId) => [id, ['win']])),
+      streak: p.streak ?? 0,
+      bestStreak: p.bestStreak ?? 0,
+    };
   } catch {
-    return { beaten: [], hydraSeen: false, records: {} };
+    return fresh();
   }
 }
 
@@ -37,28 +68,57 @@ export function isBeaten(id: CatId) {
   return state.beaten.includes(id);
 }
 
+/** The four cats who guard the Hydra. */
+export const GUARDS = LADDER.filter((id) => id !== 'hydra');
+
+/** Every cat is open from the start; the Hydra wakes once all four are beaten. */
 export function isUnlocked(id: CatId) {
-  const i = LADDER.indexOf(id);
-  return i === 0 || isBeaten(LADDER[i - 1]);
+  return id !== 'hydra' || GUARDS.every(isBeaten);
+}
+
+export function guardsBeaten() {
+  return GUARDS.filter(isBeaten).length;
+}
+
+export function stars(id: CatId): Star[] {
+  return state.stars[id] ?? [];
+}
+
+export function totalStars() {
+  return LADDER.reduce((n, id) => n + stars(id).length, 0);
+}
+
+export function streak() {
+  return { streak: state.streak, best: state.bestStreak };
 }
 
 export function record(id: CatId): Record3 {
   return state.records[id] ?? { w: 0, l: 0, d: 0 };
 }
 
-/** Records a finished game. Returns the cat that just got unlocked, if any. */
-export function recordResult(id: CatId, result: 'w' | 'l' | 'd'): CatId | null {
+/** Records a finished game: the result, any new stars and the win streak. */
+export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b', playerMoves: number): Outcome {
   const r = record(id);
   r[result]++;
   state.records[id] = r;
-  let unlocked: CatId | null = null;
-  if (result === 'w' && !isBeaten(id)) {
-    state.beaten.push(id);
-    const next = LADDER[LADDER.indexOf(id) + 1];
-    if (next) unlocked = next;
+  const wasLocked = !isUnlocked('hydra');
+  const newStars: Star[] = [];
+  if (result === 'w') {
+    if (!isBeaten(id)) state.beaten.push(id);
+    const have = stars(id);
+    const earned: Star[] = ['win'];
+    if (color === 'b') earned.push('black');
+    if (playerMoves <= QUICK_MOVES) earned.push('quick');
+    for (const s of earned) if (!have.includes(s)) newStars.push(s);
+    state.stars[id] = [...have, ...newStars];
+    state.streak++;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+  } else if (result === 'l') {
+    state.streak = 0;
   }
   save();
-  return unlocked;
+  const unlocked = wasLocked && isUnlocked('hydra') ? 'hydra' : null;
+  return { unlocked, newStars, streak: state.streak, bestStreak: state.bestStreak };
 }
 
 export function hydraSeen() {
@@ -71,7 +131,7 @@ export function markHydraSeen() {
 }
 
 export function resetProgress() {
-  state = { beaten: [], hydraSeen: false, records: {} };
+  state = fresh();
   save();
   clearSavedGame();
 }

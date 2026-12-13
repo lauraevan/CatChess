@@ -1,13 +1,14 @@
 // The game screen: board, player bars, the cat's speech bubble, move list and game-over flow.
 import { Chess, type Move } from 'chess.js';
 import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
-import { catById, HEAD_PHOTOS, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
+import { catById, HEAD_PHOTOS, LADDER, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
 import { chooseMove } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
 import * as progress from './progress';
 import { onChange as onSettingsChange } from './settings';
 import { openSettings } from './settingsPanel';
+import { confetti } from './confetti';
 
 export interface GameHandlers {
   home(): void;
@@ -52,7 +53,7 @@ export class GameScreen {
     this.cat = catById(catId);
     this.player = color;
     this.el = document.createElement('div');
-    this.el.className = `screen game ${this.cat.id === 'hydra' ? 'theme-hydra' : ''}`;
+    this.el.className = `screen game ${this.cat.id} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''}`;
     this.el.innerHTML = this.template();
     this.board = new Board(this.$('.board-wrap'), {
       destinations: (from) => this.destinations(from),
@@ -477,20 +478,42 @@ export class GameScreen {
     clearTimeout(this.idleTimer);
     this.board.setInteractive(null);
     progress.clearSavedGame();
-    const unlocked = progress.recordResult(this.cat.id, result);
+    const plies = this.chess.history().length;
+    const playerMoves = this.player === 'w' ? Math.ceil(plies / 2) : Math.floor(plies / 2);
+    const outcome = progress.recordResult(this.cat.id, result, this.player, playerMoves);
+    if (result === 'w') confetti(this.cat.id === 'hydra' ? 220 : 120);
     sound(result === 'w' ? 'win' : result === 'l' ? 'lose' : 'move');
     const lines = this.cat.lines[ev].map(toLine);
     const showAll = this.cat.id === 'hydra' && ev === 'lose';
     if (showAll) void this.sayAll(lines, ev);
     else this.say(rand(lines), ev);
     this.$('.resign').hidden = true;
-    setTimeout(() => this.showResult(result, why, unlocked), 900);
+    setTimeout(() => this.showResult(result, why, outcome), 900);
   }
 
-  private showResult(result: 'w' | 'l' | 'd', why: string, unlocked: CatId | null) {
+  private showResult(result: 'w' | 'l' | 'd', why: string, outcome: progress.Outcome) {
     const c = this.cat;
     const head = result === 'w' ? 'You won!' : result === 'l' ? `${c.name} won` : 'Draw';
-    const next = unlocked ? catById(unlocked) : null;
+    const next = outcome.unlocked ? catById(outcome.unlocked) : null;
+    // After a win, point at a cat still worth playing: one not yet beaten, else one with stars left.
+    const suggest = next
+      ? null
+      : result === 'w'
+        ? (LADDER.map(catById).find((x) => x.id !== c.id && progress.isUnlocked(x.id) && !progress.isBeaten(x.id)) ??
+          LADDER.map(catById).find((x) => x.id !== c.id && progress.isUnlocked(x.id) && progress.stars(x.id).length < 3) ??
+          null)
+        : null;
+    const have = progress.stars(c.id);
+    const starRow = progress.STARS.map(
+      (st) =>
+        `<div class="star ${have.includes(st.id) ? 'on' : ''} ${outcome.newStars.includes(st.id) ? 'new' : ''}" title="${st.label}"><span>★</span><small>${st.label}</small></div>`,
+    ).join('');
+    const streakText =
+      result === 'w' && outcome.streak >= 2
+        ? `<div class="streak">🔥 ${outcome.streak} wins in a row${outcome.streak === outcome.bestStreak && outcome.streak >= 3 ? ' · new best!' : ''}</div>`
+        : result === 'l' && outcome.bestStreak >= 2
+          ? `<div class="streak cold">Best streak: ${outcome.bestStreak}. Go again?</div>`
+          : '';
     const root = this.$('.modal-root');
     const avatar = c.avatar;
     root.innerHTML = `
@@ -500,26 +523,32 @@ export class GameScreen {
           <div class="result-head">${head}</div>
           <div class="result-why">${why}</div>
           <img class="result-av" src="${avatar}" alt="">
+          <div class="stars">${starRow}</div>
+          ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${progress.totalStars()} of ${LADDER.length * 3}</div>` : ''}
+          ${streakText}
           ${
             next
-              ? `<div class="unlock"><img src="${next.avatar}" alt=""><div><div class="ul-title">${next.id === 'hydra' ? 'Something stirs…' : 'New opponent unlocked!'}</div><div class="ul-name">${next.id === 'hydra' ? '??? (????)' : `${next.name} (${next.elo})`}</div></div></div>`
+              ? `<div class="unlock"><img src="${next.avatar}" alt=""><div><div class="ul-title">All four cats beaten. Something stirs…</div><div class="ul-name">??? (????)</div></div></div>`
               : ''
           }
           <div class="result-actions">
-            ${next ? `<button class="primary next">${next.id === 'hydra' ? 'Face what stirs' : `Play ${next.name}`}</button>` : ''}
-            <button class="${next ? 'ghost' : 'primary'} rematch">Rematch</button>
+            ${next ? `<button class="primary next">Face what stirs</button>` : ''}
+            ${suggest ? `<button class="primary next">Next: ${suggest.name} (${suggest.elo})</button>` : ''}
+            <button class="${next || suggest ? 'ghost' : 'primary'} rematch">${result === 'w' ? 'Play again' : 'Rematch'}</button>
             <button class="ghost review">Review game</button>
             <button class="ghost all-cats">All cats</button>
           </div>
         </div>
       </div>`;
+    if (outcome.newStars.length) setTimeout(() => sound('promote'), 450);
     if (next) setTimeout(() => sound('unlock'), 600);
     const close = () => (root.innerHTML = '');
     root.querySelector('.x')!.addEventListener('click', close);
     root.querySelector('.review')!.addEventListener('click', close);
     root.querySelector('.rematch')!.addEventListener('click', () => this.handlers.playCat(c.id));
     root.querySelector('.all-cats')!.addEventListener('click', () => this.handlers.home());
-    root.querySelector('.next')?.addEventListener('click', () => this.handlers.playCat(next!.id));
+    const target = next ?? suggest;
+    root.querySelector('.next')?.addEventListener('click', () => this.handlers.playCat(target!.id));
     // After closing, the side panel offers the same choices.
     const acts = this.$('.actions');
     acts.innerHTML = `<button class="primary rematch2">Rematch</button><button class="ghost home2">All cats</button>`;

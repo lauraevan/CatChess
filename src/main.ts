@@ -51,7 +51,12 @@ function renderHome() {
   el.innerHTML = `
     <header class="hero">
       <div class="logo"><img src="${pieceUrl('wN')}" alt=""><span>Cat Chess</span></div>
-      <p class="sub">Four cats. One final boss. Climb the ladder.</p>
+      <p class="sub">Four cats. One final boss. Beat all four to wake it.</p>
+      <div class="badges">
+        <span class="badge stars-badge">★ ${progress.totalStars()} / ${LADDER.length * 3}</span>
+        ${progress.streak().streak >= 2 ? `<span class="badge fire">🔥 ${progress.streak().streak} win streak</span>` : ''}
+        ${progress.streak().best >= 2 ? `<span class="badge">Best streak ${progress.streak().best}</span>` : ''}
+      </div>
       <button class="ghost gear" title="Settings">⚙︎ Settings</button>
     </header>
     ${
@@ -62,7 +67,7 @@ function renderHome() {
     <div class="ladder"></div>
     <footer class="foot">
       <button class="link reset">Reset progress</button>
-      <span>Engine: Stockfish (GPLv3) · Pieces: sadsnake1 (CC BY-NC-SA 4.0), Armando Hernandez Marroquin and Colin M.L. Burnett (GPLv2+)</span>
+      <span>Cats' moves: Maia-3 by CSSLab, U. of Toronto (AGPLv3) · Engine: Stockfish (GPLv3) · Pieces: sadsnake1 (CC BY-NC-SA 4.0), Armando Hernandez Marroquin and Colin M.L. Burnett (GPLv2+)</span>
     </footer>`;
   const ladder = el.querySelector('.ladder')!;
   LADDER.forEach((id, i) => {
@@ -71,6 +76,10 @@ function renderHome() {
     const beaten = progress.isBeaten(id);
     const rec = progress.record(id);
     const hidden = id === 'hydra' && !unlocked;
+    const have = progress.stars(id);
+    const starRow = unlocked
+      ? `<span class="mini-stars">${progress.STARS.map((st) => `<b class="${have.includes(st.id) ? 'on' : ''}" title="${st.label}">★</b>`).join('')}</span>`
+      : '';
     const card = document.createElement('button');
     card.className = `card ${id} ${unlocked ? '' : 'locked'} ${beaten ? 'beaten' : ''}`;
     card.disabled = !unlocked;
@@ -78,15 +87,16 @@ function renderHome() {
       <div class="rung">${id === 'hydra' ? '👑' : i + 1}</div>
       <div class="av-wrap"><img class="av" src="${c.avatar}" alt="">${beaten ? '<span class="crown" title="Beaten">✓</span>' : ''}${unlocked ? '' : '<span class="lock">🔒</span>'}</div>
       <div class="info">
-        <div class="name">${hidden ? '???' : c.name} <span class="elo">${hidden ? '????' : c.elo}</span>${id === 'hydra' && !hidden ? '<span class="boss">FINAL BOSS</span>' : ''}</div>
+        <div class="name">${hidden ? '???' : c.name} <span class="elo">${hidden ? '????' : c.elo}</span>${id === 'hydra' && !hidden ? '<span class="boss">FINAL BOSS</span>' : ''}${starRow}</div>
         <div class="tag">${hidden ? 'Something waits at the top of the ladder.' : c.tagline}</div>
         <div class="meta">${
           unlocked
             ? rec.w + rec.l + rec.d
               ? `${rec.w}W · ${rec.l}L · ${rec.d}D`
               : 'Not played yet'
-            : `Beat ${catById(LADDER[i - 1]).name} to unlock`
+            : `Beat all four cats to unlock · ${progress.guardsBeaten()} of ${progress.GUARDS.length} beaten`
         }</div>
+        ${hidden ? `<div class="lockbar"><i style="width:${(100 * progress.guardsBeaten()) / progress.GUARDS.length}%"></i></div>` : ''}
       </div>
       <div class="go">${unlocked ? 'Play ›' : ''}</div>`;
     card.addEventListener('click', () => playCat(id));
@@ -126,7 +136,7 @@ function renderPregame(id: CatId) {
   if (id === 'hydra' && !progress.hydraSeen()) return hydraReveal();
   const c = catById(id);
   const el = document.createElement('div');
-  el.className = `screen pregame ${id === 'hydra' ? 'theme-hydra' : ''}`;
+  el.className = `screen pregame ${id} ${id === 'hydra' ? 'theme-hydra' : ''}`;
   const intro = c.lines.intro.map(toLine);
   el.innerHTML = `
     <header class="topbar"><button class="ghost back">‹ Cats</button><div class="title">Cat Chess</div><div class="spacer"></div></header>
@@ -136,6 +146,7 @@ function renderPregame(id: CatId) {
         <div class="pg-name">${c.name} <span class="elo">${c.elo}</span></div>
         <div class="bubble show big"><img class="head" hidden alt=""><span class="text"></span></div>
         <p class="bio">${c.bio}</p>
+        <div class="goals">${progress.STARS.map((st) => `<span class="${progress.stars(id).includes(st.id) ? 'on' : ''}">★ ${st.label}</span>`).join('')}</div>
         <div class="pick-label">Play as</div>
         <div class="colors">
           <button data-c="w" title="White"><span class="king"><img src="${pieceUrl('wK')}" alt=""></span>White</button>
