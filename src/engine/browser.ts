@@ -19,6 +19,22 @@ export function getEngine(): UciEngine {
 
 let maia: Promise<void> | null = null;
 
+/** The model file, or its JavaScript-module copy where .onnx files are not served. */
+async function modelBytes(base: string): Promise<Uint8Array> {
+  try {
+    const res = await fetch(`${base}engine/maia3-5m.fp16.onnx`);
+    if (res.ok && !(res.headers.get('content-type') ?? '').includes('html')) return new Uint8Array(await res.arrayBuffer());
+  } catch {
+    /* fall through */
+  }
+  // import() resolves relative paths against this script, not the page, so make it absolute.
+  const mod = await import(/* @vite-ignore */ new URL(`${base}engine/maia3-5m.fp16.js`, document.baseURI).href);
+  const bin = atob(mod.default as string);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
 /** Loads Maia-3 (about 25 MB, once) and hands it to the move chooser. */
 export function loadMaia(): Promise<void> {
   if (maia) return maia;
@@ -26,7 +42,7 @@ export function loadMaia(): Promise<void> {
     const base = import.meta.env.BASE_URL;
     const ort = await import('onnxruntime-web/wasm');
     ort.env.wasm.numThreads = 1; // no SharedArrayBuffer inside sandboxed frames
-    const session = await ort.InferenceSession.create(`${base}engine/maia3-5m.fp16.onnx`, {
+    const session = await ort.InferenceSession.create(await modelBytes(base), {
       graphOptimizationLevel: 'basic',
       executionProviders: ['wasm'],
     });

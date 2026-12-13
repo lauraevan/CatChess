@@ -4,7 +4,7 @@
   "description": "Play chess against my cats.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/model-js.mjs",
     "preview": "vite preview",
     "calibrate": "tsx scripts/calibrate.ts"
   },
