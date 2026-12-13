@@ -1,0 +1,27 @@
+{
+  "name": "cat-chess",
+  "version": "1.0.0",
+  "description": "Play chess against my cats.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "calibrate": "tsx scripts/calibrate.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lauraevan/CatChess.git"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "stockfish": "^19.0.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "private": true,
+  "type": "module"
+}

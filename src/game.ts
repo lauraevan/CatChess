@@ -1,0 +1,501 @@
+// The game screen: board, player bars, the cat's speech bubble, move list and game-over flow.
+import { Chess, type Move } from 'chess.js';
+import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
+import { catById, HEAD_PHOTOS, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
+import { chooseMove } from './engine/brain';
+import { getEngine } from './engine/browser';
+import { play as sound } from './sound';
+import * as progress from './progress';
+
+export interface GameHandlers {
+  home(): void;
+  playCat(id: CatId): void;
+}
+
+const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const START_COUNT: Record<string, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+
+const rand = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export class GameScreen {
+  readonly el: HTMLDivElement;
+  private chess = new Chess();
+  private board!: Board;
+  private cat: Cat;
+  private player: Color;
+  private token = 0; // bumps whenever the game is abandoned, so stale engine replies are dropped
+  private viewPly: number | null = null; // null means "live"
+  private over = false;
+  private lastEval: number | null = null; // cat's view, after its own last move
+  private saidWinning = 0;
+  private saidLosing = 0;
+  private pendingCatBlunder = false;
+  private movesSinceChat = 0;
+  private idleTimer = 0;
+  private bubbleTimer = 0;
+  private sequenceToken = 0;
+  private resignArmed = false;
+  private keyHandler = (e: KeyboardEvent) => this.onKey(e);
+
+  private $ = <T extends HTMLElement = HTMLElement>(sel: string) => this.el.querySelector(sel) as T;
+
+  constructor(
+    catId: CatId,
+    color: Color,
+    private handlers: GameHandlers,
+    resumeMoves: string[] = [],
+  ) {
+    this.cat = catById(catId);
+    this.player = color;
+    this.el = document.createElement('div');
+    this.el.className = `screen game ${this.cat.id === 'hydra' ? 'theme-hydra' : ''}`;
+    this.el.innerHTML = this.template();
+    this.board = new Board(this.$('.board-wrap'), {
+      destinations: (from) => this.destinations(from),
+      isPromotion: (from, to) => this.chess.moves({ square: from as never, verbose: true }).some((m) => m.to === to && !!m.promotion),
+      onMove: (from, to, promo) => this.playerMove(from, to, promo),
+    });
+    this.board.setOrientation(color);
+    for (const uci of resumeMoves) {
+      try {
+        this.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      } catch {
+        break;
+      }
+    }
+    this.bind();
+    document.addEventListener('keydown', this.keyHandler);
+    this.refresh(false);
+    void getEngine().newGame();
+    if (resumeMoves.length) this.say({ text: '...where were we?' }, 'start');
+    else {
+      sound('start');
+      this.chat('start', true);
+    }
+    this.nextTurn();
+  }
+
+  destroy() {
+    this.token++;
+    this.sequenceToken++;
+    clearTimeout(this.idleTimer);
+    clearTimeout(this.bubbleTimer);
+    document.removeEventListener('keydown', this.keyHandler);
+  }
+
+  private template() {
+    const c = this.cat;
+    return `
+      <header class="topbar">
+        <button class="ghost back" title="Back to the cats">‹ Cats</button>
+        <div class="title">Cat Chess</div>
+        <div class="spacer"></div>
+      </header>
+      <div class="layout">
+        <div class="board-col">
+          <div class="pbar opp">
+            <img class="pav" src="${c.avatar}" alt="${c.name}">
+            <div class="pinfo">
+              <div class="pname">${c.name} <span class="elo">(${c.elo})</span> <span class="dots" hidden><i></i><i></i><i></i></span></div>
+              <div class="caps"></div>
+            </div>
+          </div>
+          <div class="board-wrap"></div>
+          <div class="pbar me">
+            <div class="pav you">🧑</div>
+            <div class="pinfo">
+              <div class="pname">You</div>
+              <div class="caps"></div>
+            </div>
+          </div>
+        </div>
+        <aside class="side">
+          <div class="catcard">
+            <img class="bigav" src="${c.avatar}" alt="${c.name}">
+            <div class="bubble"><img class="head" hidden alt=""><span class="text"></span></div>
+          </div>
+          <div class="moves-panel">
+            <div class="moves"></div>
+            <div class="nav">
+              <button data-nav="first" title="First move">«</button>
+              <button data-nav="prev" title="Previous move (←)">‹</button>
+              <button data-nav="next" title="Next move (→)">›</button>
+              <button data-nav="last" title="Latest move">»</button>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="ghost flip" title="Flip board">⇅ Flip</button>
+            <button class="danger resign">⚑ Resign</button>
+          </div>
+        </aside>
+      </div>
+      <div class="modal-root"></div>`;
+  }
+
+  private bind() {
+    this.$('.back').addEventListener('click', () => this.handlers.home());
+    this.$('.flip').addEventListener('click', () => {
+      this.board.setOrientation(this.board.getOrientation() === 'w' ? 'b' : 'w');
+      this.renderBars();
+    });
+    this.$('.resign').addEventListener('click', () => this.onResign());
+    this.el.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach((b) =>
+      b.addEventListener('click', () => this.nav(b.dataset.nav as 'first' | 'prev' | 'next' | 'last')),
+    );
+    this.$('.moves').addEventListener('click', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-ply]');
+      if (t) this.goto(parseInt(t.dataset.ply!, 10));
+    });
+  }
+
+  // ---------- turns ----------
+
+  private destinations(from: Square): Square[] {
+    if (this.over || this.viewPly !== null || this.chess.turn() !== this.player) return [];
+    return this.chess.moves({ square: from as never, verbose: true }).map((m) => m.to);
+  }
+
+  private nextTurn() {
+    if (this.checkGameOver()) return;
+    if (this.chess.turn() === this.player) {
+      this.board.setInteractive(this.player);
+      this.armIdle();
+    } else {
+      this.board.setInteractive(null);
+      void this.catMove();
+    }
+  }
+
+  private playerMove(from: Square, to: Square, promotion?: 'q' | 'r' | 'b' | 'n') {
+    if (this.chess.turn() !== this.player || this.over) return;
+    let mv: Move;
+    try {
+      mv = this.chess.move({ from, to, promotion: promotion ?? 'q' });
+    } catch {
+      sound('illegal');
+      return;
+    }
+    clearTimeout(this.idleTimer);
+    this.resignArmed = false;
+    this.$('.resign').textContent = '⚑ Resign';
+    this.afterMove(mv, true);
+    // Player-side chatter.
+    if (mv.captured) {
+      if (this.pendingCatBlunder) this.chat('catBlunder', true);
+      else this.chat('playerCapture');
+    } else if (mv.san.includes('+')) this.chat('playerCheck');
+    this.pendingCatBlunder = false;
+    this.nextTurn();
+  }
+
+  private async catMove() {
+    const token = this.token;
+    const fen = this.chess.fen();
+    this.setThinking(true);
+    const [min, max] = this.cat.think;
+    const delay = min + Math.random() * (max - min) * (this.chess.history().length < 4 ? 0.5 : 1);
+    try {
+      const [d] = await Promise.all([chooseMove(fen, this.cat.style, getEngine()), sleep(delay)]);
+      if (token !== this.token || this.over) return;
+      this.setThinking(false);
+      const before = this.lastEval;
+      const mv = this.chess.move({ from: d.uci.slice(0, 2), to: d.uci.slice(2, 4), promotion: d.uci[4] });
+      this.afterMove(mv, false);
+
+      // Chatter driven by the engine's view of the position.
+      const best = d.bestScore;
+      // Unknown when the cat played on instinct outside the engine's candidate list.
+      const evalAfter = best !== null && d.loss !== null ? best - d.loss : null;
+      let said = false;
+      if (best !== null && before !== null && best - before > 250 && best > 150) said = this.chat('playerBlunder', true);
+      if (d.loss !== null && d.loss > 250) this.pendingCatBlunder = true;
+      if (!said && mv.captured) said = this.chat('catCapture');
+      if (!said && mv.san.includes('+')) said = this.chat('catCheck');
+      if (!said && evalAfter !== null) {
+        const ply = this.chess.history().length;
+        if (evalAfter > 450 && ply - this.saidWinning > 16) {
+          this.saidWinning = ply;
+          said = this.chat('catWinning', true);
+        } else if (evalAfter < -450 && ply - this.saidLosing > 16) {
+          this.saidLosing = ply;
+          said = this.chat('catLosing', true);
+        }
+      }
+      this.lastEval = evalAfter;
+      this.nextTurn();
+    } catch (err) {
+      console.error(err);
+      if (token !== this.token) return;
+      this.setThinking(false);
+      this.say({ text: '*the cat got distracted. tap to try again*' }, 'idle');
+      this.$('.bubble').addEventListener('click', () => this.nextTurn(), { once: true });
+    }
+  }
+
+  private afterMove(mv: Move, byPlayer: boolean) {
+    this.viewPly = null;
+    this.refresh(true);
+    if (this.chess.isCheckmate()) {
+      /* the end sound plays in the game-over flow */
+    } else if (this.chess.inCheck()) sound('check');
+    else if (mv.promotion) sound('promote');
+    else if (mv.isKingsideCastle() || mv.isQueensideCastle()) sound('castle');
+    else if (mv.captured) sound('capture');
+    else sound('move');
+    if (!this.over) progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan) });
+    void byPlayer;
+  }
+
+  private setThinking(on: boolean) {
+    this.$('.dots').hidden = !on;
+  }
+
+  private armIdle() {
+    clearTimeout(this.idleTimer);
+    const token = this.token;
+    this.idleTimer = window.setTimeout(() => {
+      if (token === this.token && !this.over && this.chess.turn() === this.player) this.chat('idle', true);
+    }, 35000);
+  }
+
+  // ---------- rendering ----------
+
+  private shownChess(): Chess {
+    if (this.viewPly === null) return this.chess;
+    const hist = this.chess.history({ verbose: true });
+    const c = new Chess();
+    for (let i = 0; i < this.viewPly; i++) c.move(hist[i].san);
+    return c;
+  }
+
+  private refresh(animate: boolean) {
+    const c = this.shownChess();
+    const hist = c.history({ verbose: true });
+    const last = hist[hist.length - 1];
+    let check: Square | null = null;
+    if (c.inCheck()) {
+      const turn = c.turn();
+      for (const row of c.board()) for (const p of row) if (p && p.type === 'k' && p.color === turn) check = p.square;
+    }
+    this.board.setPosition(c.fen(), { lastMove: last ? [last.from, last.to] : null, check, animate });
+    this.board.setInteractive(this.viewPly === null && !this.over && this.chess.turn() === this.player ? this.player : null);
+    this.el.classList.toggle('viewing-history', this.viewPly !== null);
+    this.renderMoves();
+    this.renderBars();
+  }
+
+  private renderBars() {
+    const c = this.shownChess();
+    const counts: Record<string, number> = {};
+    for (const row of c.board()) for (const p of row) if (p) counts[p.color + p.type] = (counts[p.color + p.type] ?? 0) + 1;
+    const capturedBy = (color: Color) => {
+      const them = color === 'w' ? 'b' : 'w';
+      const list: string[] = [];
+      for (const t of ['p', 'n', 'b', 'r', 'q']) {
+        const missing = Math.max(0, START_COUNT[t] - (counts[them + t] ?? 0));
+        for (let i = 0; i < missing; i++) list.push(them + t.toUpperCase());
+      }
+      return list;
+    };
+    const material = (color: Color) => Object.entries(counts).reduce((s, [k, n]) => s + (k[0] === color ? VALUES[k[1]] * n : 0), 0);
+    const diff = material(this.player) - material(this.player === 'w' ? 'b' : 'w');
+    const fill = (sel: string, color: Color, adv: number) => {
+      const caps = capturedBy(color);
+      this.$(sel).innerHTML =
+        caps.map((p, i) => `<img src="${pieceUrl(p as PieceCode)}" class="${i > 0 && caps[i - 1] === p ? 'stack' : ''}" alt="">`).join('') +
+        (adv > 0 ? `<span class="adv">+${adv}</span>` : '');
+    };
+    fill('.pbar.me .caps', this.player, diff);
+    fill('.pbar.opp .caps', this.player === 'w' ? 'b' : 'w', -diff);
+    // Keep the cat's bar on the side of the board the cat's pieces are on.
+    const catOnTop = this.board.getOrientation() === this.player;
+    this.$('.board-col').classList.toggle('swapped', !catOnTop);
+  }
+
+  private renderMoves() {
+    const hist = this.chess.history();
+    const cur = this.viewPly ?? hist.length;
+    let html = '';
+    for (let i = 0; i < hist.length; i += 2) {
+      html += `<div class="row"><span class="num">${i / 2 + 1}.</span>`;
+      for (const j of [i, i + 1]) {
+        if (j < hist.length) html += `<span class="san ${cur === j + 1 ? 'cur' : ''}" data-ply="${j + 1}">${hist[j]}</span>`;
+        else html += '<span></span>';
+      }
+      html += '</div>';
+    }
+    const box = this.$('.moves');
+    box.innerHTML = html || '<div class="empty">Moves will appear here.</div>';
+    const curEl = box.querySelector('.cur');
+    if (this.viewPly === null) box.scrollTop = box.scrollHeight;
+    else curEl?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // ---------- history navigation ----------
+
+  private goto(ply: number) {
+    const n = this.chess.history().length;
+    ply = Math.max(0, Math.min(n, ply));
+    this.viewPly = ply === n ? null : ply;
+    this.board.clearAnnotations();
+    this.refresh(true);
+    if (this.viewPly === null && !this.over && this.chess.turn() === this.player) this.board.setInteractive(this.player);
+    sound('move');
+  }
+
+  private nav(where: 'first' | 'prev' | 'next' | 'last') {
+    const n = this.chess.history().length;
+    const cur = this.viewPly ?? n;
+    if (where === 'first') this.goto(0);
+    if (where === 'prev') this.goto(cur - 1);
+    if (where === 'next') this.goto(cur + 1);
+    if (where === 'last') this.goto(n);
+  }
+
+  private onKey(e: KeyboardEvent) {
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    if (e.key === 'ArrowLeft') this.nav('prev');
+    else if (e.key === 'ArrowRight') this.nav('next');
+    else if (e.key === 'ArrowUp') this.nav('first');
+    else if (e.key === 'ArrowDown') this.nav('last');
+    else if (e.key === 'f') this.$<HTMLButtonElement>('.flip').click();
+    else return;
+    e.preventDefault();
+  }
+
+  // ---------- chatter ----------
+
+  /** Maybe says something for an event. Important events always speak. Returns whether it spoke. */
+  private chat(ev: ChatEvent, important = false): boolean {
+    this.movesSinceChat++;
+    if (!important && (this.movesSinceChat < 3 || Math.random() > 0.55)) return false;
+    const lines = this.cat.lines[ev];
+    if (!lines?.length) return false;
+    this.say(toLine(rand(lines)), ev);
+    return true;
+  }
+
+  private say(line: Line, _ev: ChatEvent) {
+    this.movesSinceChat = 0;
+    this.sequenceToken++;
+    const bubble = this.$('.bubble');
+    const head = this.$<HTMLImageElement>('.head');
+    if (this.cat.id === 'hydra' && line.head && line.head !== 'all') {
+      head.src = HEAD_PHOTOS[line.head];
+      head.hidden = false;
+      head.title = line.head[0].toUpperCase() + line.head.slice(1);
+    } else head.hidden = true;
+    this.$('.bubble .text').textContent = line.text;
+    bubble.classList.remove('pop');
+    void bubble.offsetWidth;
+    bubble.classList.add('pop', 'show');
+    clearTimeout(this.bubbleTimer);
+  }
+
+  /** Several lines in a row (the Hydra's heads talking over each other). */
+  private async sayAll(lines: Line[], ev: ChatEvent) {
+    const t = ++this.sequenceToken;
+    for (let i = 0; i < lines.length; i++) {
+      this.say(lines[i], ev);
+      this.sequenceToken = t;
+      if (i < lines.length - 1) await sleep(2600);
+      if (t !== this.sequenceToken) return;
+    }
+  }
+
+  // ---------- endings ----------
+
+  private onResign() {
+    if (this.over) return;
+    if (!this.resignArmed) {
+      this.resignArmed = true;
+      this.$('.resign').textContent = 'Really resign?';
+      setTimeout(() => {
+        if (this.resignArmed) {
+          this.resignArmed = false;
+          this.$('.resign').textContent = '⚑ Resign';
+        }
+      }, 3000);
+      return;
+    }
+    this.finish('l', 'by resignation', 'resign');
+  }
+
+  private checkGameOver(): boolean {
+    const c = this.chess;
+    if (!c.isGameOver()) return false;
+    if (c.isCheckmate()) {
+      const playerWon = c.turn() !== this.player;
+      this.finish(playerWon ? 'w' : 'l', 'by checkmate', playerWon ? 'lose' : 'win');
+    } else {
+      const why = c.isStalemate()
+        ? 'by stalemate'
+        : c.isThreefoldRepetition()
+          ? 'by repetition'
+          : c.isInsufficientMaterial()
+            ? 'by insufficient material'
+            : 'by the 50-move rule';
+      this.finish('d', why, 'draw');
+    }
+    return true;
+  }
+
+  private finish(result: 'w' | 'l' | 'd', why: string, ev: ChatEvent) {
+    this.over = true;
+    this.token++;
+    this.setThinking(false);
+    clearTimeout(this.idleTimer);
+    this.board.setInteractive(null);
+    progress.clearSavedGame();
+    const unlocked = progress.recordResult(this.cat.id, result);
+    sound(result === 'w' ? 'win' : result === 'l' ? 'lose' : 'move');
+    const lines = this.cat.lines[ev].map(toLine);
+    const showAll = this.cat.id === 'hydra' && ev === 'lose';
+    if (showAll) void this.sayAll(lines, ev);
+    else this.say(rand(lines), ev);
+    this.$('.resign').hidden = true;
+    setTimeout(() => this.showResult(result, why, unlocked), 900);
+  }
+
+  private showResult(result: 'w' | 'l' | 'd', why: string, unlocked: CatId | null) {
+    const c = this.cat;
+    const head = result === 'w' ? 'You won!' : result === 'l' ? `${c.name} won` : 'Draw';
+    const next = unlocked ? catById(unlocked) : null;
+    const root = this.$('.modal-root');
+    const avatar = c.avatar;
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal result ${result}">
+          <button class="x" title="Close">×</button>
+          <div class="result-head">${head}</div>
+          <div class="result-why">${why}</div>
+          <img class="result-av" src="${avatar}" alt="">
+          ${
+            next
+              ? `<div class="unlock"><img src="${next.avatar}" alt=""><div><div class="ul-title">${next.id === 'hydra' ? 'Something stirs…' : 'New opponent unlocked!'}</div><div class="ul-name">${next.id === 'hydra' ? '??? (????)' : `${next.name} (${next.elo})`}</div></div></div>`
+              : ''
+          }
+          <div class="result-actions">
+            ${next ? `<button class="primary next">${next.id === 'hydra' ? 'Face what stirs' : `Play ${next.name}`}</button>` : ''}
+            <button class="${next ? 'ghost' : 'primary'} rematch">Rematch</button>
+            <button class="ghost review">Review game</button>
+            <button class="ghost all-cats">All cats</button>
+          </div>
+        </div>
+      </div>`;
+    if (next) setTimeout(() => sound('unlock'), 600);
+    const close = () => (root.innerHTML = '');
+    root.querySelector('.x')!.addEventListener('click', close);
+    root.querySelector('.review')!.addEventListener('click', close);
+    root.querySelector('.rematch')!.addEventListener('click', () => this.handlers.playCat(c.id));
+    root.querySelector('.all-cats')!.addEventListener('click', () => this.handlers.home());
+    root.querySelector('.next')?.addEventListener('click', () => this.handlers.playCat(next!.id));
+    // After closing, the side panel offers the same choices.
+    const acts = this.$('.actions');
+    acts.innerHTML = `<button class="primary rematch2">Rematch</button><button class="ghost home2">All cats</button>`;
+    acts.querySelector('.rematch2')!.addEventListener('click', () => this.handlers.playCat(c.id));
+    acts.querySelector('.home2')!.addEventListener('click', () => this.handlers.home());
+  }
+}
+
