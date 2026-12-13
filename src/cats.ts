@@ -144,7 +144,7 @@ export const CATS: Cat[] = [
     avatar: p('eric'),
     tagline: 'Wide-eyed. Intense. Takes this way too seriously.',
     bio: 'Eric stares at the board without blinking. He has watched every chess video on the family laptop. Twice. He is not here to have fun.',
-    style: { kind: 'maia', elo: 1530, temperature: 1 },
+    style: { kind: 'maia', elo: 1595, temperature: 1 },
     backup: { kind: 'attention', depth: 6, notice: 0.68, noticeSalient: 0.93, temperature: 60 },
     think: [3000, 8000],
     lines: {

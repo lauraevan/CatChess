@@ -26,58 +26,50 @@ to GitHub Pages through `.github/workflows/deploy.yml`, once Pages is set to
 
 ## How the cats play
 
-Real players don't see every move. On each turn a cat only *notices* some of its legal moves, and
-then picks the best-looking of those, with a little randomness. Captures, checks and moves of a piece
-that is under attack are noticed more often, just as they are by people. Weaker cats notice fewer
-moves, so they hang pieces and miss threats the way beginners do, and they don't always punish
-your mistakes. The settings for each cat are in `src/cats.ts` (`style`).
+The cats choose their moves with [Maia-3](https://github.com/CSSLab/maia3), a neural network trained
+on millions of real games to predict the move a person of a given rating would play. Each turn a
+cat asks Maia how likely people at its level are to play each legal move, and picks one with those
+odds. So it plays the openings they play, misses what they miss and blunders as often as they do.
+Maia runs in the browser (`src/engine/maia.ts`, `src/engine/browser.ts`). Stockfish runs alongside,
+only so the cats can react when you or they blunder. If Maia cannot load, a cat falls back to an
+older hand-made style (`backup` in `src/cats.ts`).
 
 ### Are the ratings real?
 
-The cats are measured against real people. `scripts/elo/crawl.py` downloads about 120 chess.com
-rapid games between players near each cat's rating (both within ±60). `scripts/elo/analyze.ts`
-then scores every move with Stockfish at depth 10, measuring how much winning chance each move
-throws away (the same win-percentage scale lichess uses for accuracy). Only positions that are
-still contested count, because people resign lost games and cats never do. Each cat plays 60 games
-against itself (`scripts/elo/selfplay.ts`), and its settings are tuned until its moves lose about
-as much as the humans' do:
+Maia's rating dial uses lichess's scale, which doesn't match chess.com's, so each cat's setting
+was measured against real chess.com players:
 
-| Cat | Rating | Humans: avg loss per move | Cat: avg loss per move | Humans punish a blunder | Cat punishes a blunder |
-|-----|-------:|-----------:|---------:|-----:|-----:|
-| Nora  | 300  | 9.1 | 9.4* | 50% | 44% |
-| Lance | 550  | 6.9 | 7.0 | 56% | 57% |
-| Sonny | 800  | 5.9 | 5.8 | 54% | 57% |
-| Eric  | 1039 | 4.6 | 4.8 | 61% | 63% |
-| Hydra | 1320 | 4.4 | 4.3 | 58% | 70% |
+1. `scripts/elo/crawl.py` collected about 250 chess.com rapid games at each of 12 ratings from 200 to
+   1500 (both players within ±60 of the rating): about 3,000 games.
+2. `scripts/elo/analyze.ts` scores every move with Stockfish (depth 10): how much winning chance it
+   gave away, on the same scale lichess uses for accuracy. Only contested positions count (neither
+   side more than 5 pawns up), because people resign lost games and cats never do.
+3. `scripts/elo/rate.py` fits a curve of average loss per move against rating through the human
+   games. It then reads off the rating for a cat from its own games (`scripts/elo/selfplay.ts`, a cat
+   against itself).
 
-\* Nora's value is pooled over three nearby settings (180 games). Each figure has a standard error
-of about ±0.1–0.3. Near 300, a difference of 1 point in average loss is roughly 100 rating points;
-near 1300 the human curve flattens, so the Hydra's number pins its strength down less tightly.
-"Punish" counts how often a player answers an opponent's blunder (a move that gives away 20% or more)
-with a good move.
+| Cat | Rating | Maia setting | Measured | 68% range | Games |
+|-----|-------:|-------------:|---------:|----------:|------:|
+| Nora  | 300  | 730  | 329  | 296–360   | 150 |
+| Lance | 550  | 1000 | 543  | 501–586   | 150 |
+| Sonny | 800  | 1270 | 769  | 722–813   | 150 |
+| Eric  | 1039 | 1595 | ERIC | ERICRANGE | 400 |
+| Hydra | 1320 | 1830 | 1328 | 1225–1423 | 150 |
 
-The cats also play each other (`npm run calibrate -- 40`, 40 games per pairing). Every cat beats the
-one below it:
+The higher the rating, the wider the range, because the human curve flattens: a 1300 and a 1500
+lose almost the same amount per move. The cats also match the humans on things they weren't tuned
+for: how often they blunder, make mistakes and punish an opponent's blunder.
 
-| Pairing | Rating gap | Measured gap |
-|---------|-----------:|-------------:|
-| Nora → Lance | 250 | 285 |
-| Lance → Sonny | 250 | 179 |
-| Sonny → Eric | 239 | 228 |
-| Eric → Hydra | 281 | 147 |
-
-To rerun the measurements: `python3 scripts/elo/crawl.py`, then `npx tsx scripts/elo/analyze.ts
-<pgn> 10 <workers>` on the human games, and `npx tsx scripts/elo/selfplay.ts <cat> 60 <out.pgn>`
-followed by the same analysis for a cat. To try a style without editing the cats, pass it by name:
-`STYLES='{"test":{"kind":"attention","depth":6,"notice":0.3,"noticeSalient":0.65,"temperature":60}}' npx tsx scripts/elo/selfplay.ts test 60 out.pgn`
-
-Stockfish's own `UCI_Elo` limiter was tried and turned out far too weak at these levels (Eric beat
-its "1320" 15 games out of 16).
+To rerun: `python3 scripts/elo/crawl.py 250`, `npx tsx scripts/elo/analyze.ts data/human-<r>.pgn 10 4`
+for each human file (into one `.jsonl`), `npx tsx scripts/elo/selfplay.ts <cat> 150 out.pgn` and the
+same analysis for a cat, then `python3 scripts/elo/rate.py human.jsonl cat.json`. To try a setting
+without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature":1}}' npx tsx scripts/elo/selfplay.ts test 150 out.pgn`.
 
 ## Project layout
 
 - `src/cats.ts`: each cat's rating, playing style and dialogue
-- `src/engine/brain.ts`: turns engine analysis into a human-like move
+- `src/engine/brain.ts`: picks the cat's move (Maia, or a backup style)
+- `src/engine/maia.ts`: feeds positions to Maia-3 and reads its move probabilities
 - `src/engine/uci.ts`: a small UCI driver for Stockfish
 - `src/board.ts`: the board (drag and drop, click to move, promotion, arrows)
 - `src/game.ts`: the game screen, chatter and results
