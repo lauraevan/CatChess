@@ -1,4 +1,5 @@
 import './style.css';
+import '@fontsource-variable/nunito';
 import { CATS, catById, HEAD_PHOTOS, LADDER, toLine, type CatId } from './cats';
 import { GameScreen } from './game';
 import * as progress from './progress';
@@ -111,7 +112,7 @@ function renderPlay(selected: CatId = defaultCat()) {
       <div class="board-col">
         <div class="pbar opp"><img class="pav" alt=""><div class="pinfo"><div class="pname"></div></div></div>
         <div class="board-wrap"></div>
-        <div class="pbar me"><div class="pav you">🧑</div><div class="pinfo"><div class="pname">You</div></div></div>
+        <div class="pbar me"><div class="pav you">${ICONS.you}</div><div class="pinfo"><div class="pname">You</div></div></div>
       </div>
       <aside class="bots-panel">
         <div class="bp-head">${ICONS.paw}<span>Play Cats</span></div>
@@ -122,7 +123,7 @@ function renderPlay(selected: CatId = defaultCat()) {
               : ''
           }
           <div class="bp-hero">
-            <div class="bp-av"><img alt=""><span class="lock">🔒</span></div>
+            <div class="bp-av"><img alt=""><span class="lock">${ICONS.lock}</span></div>
             <div class="bubble show"><img class="head" hidden alt=""><span class="text"></span></div>
           </div>
           <div class="bp-name"></div>
@@ -167,7 +168,7 @@ function renderPlay(selected: CatId = defaultCat()) {
     b.className = `bt ${id} ${unlocked ? '' : 'locked'} ${progress.isBeaten(id) ? 'beaten' : ''}`;
     b.dataset.id = id;
     b.title = hidden ? '???' : `${c.name} (${c.elo})`;
-    b.innerHTML = `<span class="bt-av"><img src="${c.avatar}" alt="">${progress.isBeaten(id) ? '<i class="tick">✓</i>' : ''}${unlocked ? '' : '<i class="lk">🔒</i>'}</span>
+    b.innerHTML = `<span class="bt-av"><img src="${c.avatar}" alt="">${progress.isBeaten(id) ? '<i class="tick">✓</i>' : ''}${unlocked ? '' : `<i class="lk">${ICONS.lock}</i>`}</span>
       <span class="bt-name">${hidden ? '???' : c.name}</span>
       <span class="bt-elo">${hidden ? '????' : c.elo}</span>
       ${unlocked ? `<span class="bt-stars">${[0, 1, 2].map((i) => `<b class="${i < have ? 'on' : ''}">★</b>`).join('')}</span>` : ''}`;
@@ -218,6 +219,7 @@ function renderPlay(selected: CatId = defaultCat()) {
     if (location.hash.slice(1) !== id && (location.hash.slice(1) !== '' || byClick)) window.history.replaceState(null, '', '#' + id);
     const hidden = id === 'hydra' && !unlocked;
     el.classList.toggle('theme-hydra', id === 'hydra' && unlocked);
+    for (const x of CATS) el.classList.toggle(x.id, x.id === id && !hidden);
     el.querySelectorAll<HTMLElement>('.bt').forEach((b) => b.classList.toggle('sel', b.dataset.id === id));
     $<HTMLImageElement>('.bp-av img').src = c.avatar;
     $('.bp-av').classList.toggle('locked', !unlocked);
@@ -316,7 +318,7 @@ function renderHistory() {
             .map((k) => `<span class="hb"><span class="cls-icon ${k}">${CLASS_INFO[k].symbol}</span>${g.counts!.mine[k]}</span>`)
             .join('')
         : '';
-      return `<a class="hrow ${g.result}" href="#replay-${g.id}">
+      return `<a class="hrow ${g.result} ${g.catId}" href="#replay-${g.id}">
         <img class="hav" src="${c.avatar}" alt="">
         <div class="hmain"><div class="htop"><b>${c.name}</b> <span class="elo">${c.elo}</span></div>
           <div class="hsub">${fmt.format(g.date)} · ${g.color === 'w' ? 'White' : 'Black'} · ${n} moves · ${g.why}</div></div>
@@ -355,7 +357,7 @@ function renderStats() {
     const n = r.w + r.l + r.d;
     const locked = !progress.isUnlocked(id);
     const stars = progress.STARS.map((s) => `<b class="${progress.stars(id).includes(s.id) ? 'on' : ''}" title="${s.label}">★</b>`).join('');
-    return `<div class="crow ${locked ? 'locked' : ''}">
+    return `<div class="crow ${id} ${locked ? 'locked' : ''}">
       <img class="hav" src="${c.avatar}" alt="">
       <div class="hmain"><div class="htop"><b>${locked ? '???' : c.name}</b> <span class="elo">${locked ? '????' : c.elo}</span></div>
         <div class="wl"><i class="w" style="flex:${r.w}"></i><i class="d" style="flex:${r.d}"></i><i class="l" style="flex:${r.l}"></i>${n ? '' : '<i class="none"></i>'}</div></div>

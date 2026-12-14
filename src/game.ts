@@ -136,7 +136,7 @@ export class GameScreen {
           </div>
           <div class="board-wrap"><div class="evalbar" hidden><i></i><span></span></div></div>
           <div class="pbar me">
-            <div class="pav you">🧑</div>
+            <div class="pav you">${ICONS.you}</div>
             <div class="pinfo">
               <div class="pname">You</div>
               <div class="caps"></div>
@@ -159,8 +159,8 @@ export class GameScreen {
             </div>
           </div>
           <div class="actions">
-            <button class="ghost flip" title="Flip board">⇅ Flip</button>
-            <button class="danger resign">⚑ Resign</button>
+            <button class="ghost flip" title="Flip board">${ICONS.flip}Flip</button>
+            <button class="danger resign">${ICONS.flag}Resign</button>
           </div>
         </aside>
       </div>
@@ -214,7 +214,7 @@ export class GameScreen {
     }
     clearTimeout(this.idleTimer);
     this.resignArmed = false;
-    this.$('.resign').textContent = '⚑ Resign';
+    this.$('.resign').innerHTML = `${ICONS.flag}Resign`;
     this.afterMove(mv, true);
     // Player-side chatter.
     if (mv.captured) {
@@ -523,7 +523,7 @@ export class GameScreen {
       setTimeout(() => {
         if (this.resignArmed) {
           this.resignArmed = false;
-          this.$('.resign').textContent = '⚑ Resign';
+          this.$('.resign').innerHTML = `${ICONS.flag}Resign`;
         }
       }, 3000);
       return;
@@ -647,7 +647,7 @@ export class GameScreen {
     ).join('');
     const streakText =
       result === 'w' && outcome.streak >= 2
-        ? `<div class="streak">🔥 ${outcome.streak} wins in a row${outcome.streak === outcome.bestStreak && outcome.streak >= 3 ? ' · new best!' : ''}</div>`
+        ? `<div class="streak">${ICONS.fire}${outcome.streak} wins in a row${outcome.streak === outcome.bestStreak && outcome.streak >= 3 ? ' · new best!' : ''}</div>`
         : result === 'l' && outcome.bestStreak >= 2
           ? `<div class="streak cold">Best streak: ${outcome.bestStreak}. Go again?</div>`
           : '';
@@ -663,7 +663,7 @@ export class GameScreen {
           </div>
           <div class="result-body">
             <div class="versus">
-              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">🧑</div><span>You</span></div>
+              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>You</span></div>
               <span class="vs">vs</span>
               <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${c.elo}</small></span></div>
             </div>

@@ -512,3 +512,116 @@ body:has(.theme-hydra), body:has(.reveal) { background: #0c0f0d; }
   .evalbar { width: 16px; right: calc(100% + 5px); }
   .evalbar span { font-size: 8px; }
 }
+
+/* =====================================================================
+   Polish: type, depth, a framed board and an accent colour per cat.
+   ===================================================================== */
+:root {
+  --bg: #1d1b19;
+  --bg-2: #24221f;
+  --panel: #2b2825;
+  --panel-2: #36322d;
+  --line: rgba(255, 255, 255, .07);
+  --text: #f4f1ec;
+  --muted: #a39b91;
+  --accent: #81b64c;
+  --accent-dark: #5a8a2e;
+  --radius: 14px;
+  --cat: #81b64c;
+  --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 14px 36px rgba(0,0,0,.38);
+  font-family: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'tnum' 1;
+}
+.nora { --cat: #f08a3c; }
+.lance { --cat: #3dbfae; }
+.sonny { --cat: #e8b84a; }
+.eric { --cat: #5d9df5; }
+.hydra { --cat: #d4a23d; }
+body { background: var(--bg); }
+.shell { background: radial-gradient(1200px 600px at 70% -10%, rgba(129,182,76,.07), transparent 60%), var(--bg); }
+.screen { position: relative; min-height: 100vh; isolation: isolate; }
+/* A soft glow in the selected cat's colour behind everything. */
+.screen.play-page::before, .screen.game::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(900px 520px at 30% 0%, color-mix(in srgb, var(--cat) 16%, transparent), transparent 70%),
+              radial-gradient(700px 500px at 100% 100%, color-mix(in srgb, var(--cat) 7%, transparent), transparent 70%);
+  transition: background .4s;
+}
+h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02em; }
+
+/* Buttons */
+.primary { background: linear-gradient(180deg, #95c95e, var(--accent)); box-shadow: 0 4px 0 var(--accent-dark), 0 8px 20px rgba(129,182,76,.25); font-weight: 800; text-shadow: 0 1px 0 rgba(0,0,0,.18); }
+.primary.big { box-shadow: 0 5px 0 var(--accent-dark), 0 12px 28px rgba(129,182,76,.3); letter-spacing: -.01em; }
+.ghost, .danger { background: var(--panel-2); box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 3px 0 rgba(0,0,0,.25); font-weight: 800; }
+.ghost .icon, .danger .icon { width: 18px; height: 18px; display: inline-block; vertical-align: -3px; margin-right: 6px; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 70%, white); outline-offset: 2px; }
+
+/* Sidebar */
+.sidebar { background: linear-gradient(180deg, #171614, #141311); border-right: 1px solid var(--line); }
+.brand { font-size: 21px; font-weight: 900; }
+.brand .icon { width: 40px; height: 40px; }
+.nav-item { font-weight: 800; border-radius: 12px; }
+.nav-item.active { background: linear-gradient(90deg, rgba(129,182,76,.2), rgba(129,182,76,.04)); box-shadow: inset 3px 0 0 var(--accent); }
+.nav-item.active .icon { --icon-eye: #1f2a17; }
+.nf { background: var(--panel); border: 1px solid var(--line); }
+
+/* Board: a dark frame with depth */
+.board { border-radius: 6px; box-shadow: 0 0 0 5px #141210, 0 0 0 6px rgba(255,255,255,.06), 0 26px 60px rgba(0,0,0,.55); }
+.sq span { font-weight: 900; }
+
+/* Player bars */
+.pbar { min-height: 48px; }
+.pav { width: 42px; height: 42px; border-radius: 9px; box-shadow: 0 0 0 2px rgba(255,255,255,.06); }
+.pbar.opp .pav { box-shadow: 0 0 0 2px var(--cat); }
+.pav.you { color: #cfc6ba; background: linear-gradient(180deg, #4a453e, #36322d); }
+.pav.you .icon { width: 26px; height: 26px; }
+.pname { font-size: 16px; font-weight: 800; }
+.pname .elo { color: var(--muted); font-weight: 700; }
+
+/* Panels */
+.bots-panel, .catcard, .moves-panel, .tile, .hrow, .crow, .kind, .empty-card, .modal { background: linear-gradient(180deg, #2e2b27, #282522); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.catcard, .moves-panel { border-radius: var(--radius); }
+
+/* Play page */
+.bp-head { background: linear-gradient(180deg, color-mix(in srgb, var(--cat) 34%, #1f1d1a), color-mix(in srgb, var(--cat) 12%, #1f1d1a)); font-size: 21px; font-weight: 900; transition: background .4s; }
+.bp-head .icon { color: #fff; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+.bp-hero { grid-template-columns: 124px 1fr; }
+.bp-av img { width: 124px; height: 124px; border-radius: 18px; box-shadow: 0 0 0 3px var(--cat), 0 0 0 7px color-mix(in srgb, var(--cat) 25%, transparent), 0 14px 30px rgba(0,0,0,.5); transition: box-shadow .4s; }
+.bp-av .lock .icon, .bt .lk .icon { width: 34px; height: 34px; color: #e9e2d6; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+.bt .lk .icon { width: 24px; height: 24px; }
+.bp-name { font-size: 30px; }
+.bp-name .elo { color: var(--cat); }
+.bp-bio { font-size: 15px; }
+.bp-gtitle { font-size: 16px; font-weight: 900; }
+.bt { border-radius: 14px; }
+.bt-av img { width: 68px; height: 68px; border-radius: 12px; transition: transform .15s, box-shadow .15s; }
+.bt:hover .bt-av img { transform: scale(1.05); box-shadow: 0 0 0 2px var(--cat), 0 8px 18px rgba(0,0,0,.4); }
+.bt.sel { border-color: var(--cat); background: color-mix(in srgb, var(--cat) 12%, #2b2825); }
+.bt.sel .bt-av img { box-shadow: 0 0 0 2px var(--cat); }
+.bt-name { font-weight: 800; }
+.bp-foot { background: linear-gradient(180deg, #232120, #1c1a18); border-top: 1px solid var(--line); }
+.colors button { background: var(--panel-2); border: 2px solid transparent; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.colors button.sel { border-color: var(--accent); background: #3a3a2e; }
+.bubble { box-shadow: 0 8px 22px rgba(0,0,0,.3); font-weight: 700; }
+
+/* Game side panel */
+.catcard { padding: 18px; }
+.bigav { box-shadow: 0 0 0 4px var(--cat), 0 0 0 9px color-mix(in srgb, var(--cat) 22%, transparent), 0 16px 34px rgba(0,0,0,.5); border: 0; }
+.moves .san.cur { background: color-mix(in srgb, var(--accent) 30%, #3a3631); }
+.topbar .ghost { background: rgba(255,255,255,.06); box-shadow: none; }
+
+/* Result popup */
+.modal { border-radius: 18px; }
+.vs-av.you { color: #cfc6ba; background: linear-gradient(180deg, #4a453e, #36322d); }
+.vs-av.you .icon { width: 44px; height: 44px; }
+.vs-p:last-child .vs-av { border-color: var(--cat); }
+.streak .icon { width: 18px; height: 18px; display: inline-block; vertical-align: -3px; margin-right: 4px; }
+
+/* Pages */
+.page-title { font-size: 36px; font-weight: 900; }
+.hrow, .crow { border-radius: 14px; }
+.hrow:hover { border-color: var(--cat); box-shadow: var(--shadow), 0 0 0 1px var(--cat); }
+.hav { box-shadow: 0 0 0 2px var(--cat); }
+.tile { border-radius: 16px; }
+.tile b { font-size: 26px; font-weight: 900; }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }

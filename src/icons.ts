@@ -46,4 +46,24 @@ export const ICONS = {
       `<g fill="#262421"><ellipse cx="9.2" cy="14" rx="1.1" ry="1.5"/><ellipse cx="14.8" cy="14" rx="1.1" ry="1.5"/><path d="M11.1 16.6h1.8l-.9 1z"/></g>`,
     'logo-icon',
   ),
+  /** A padlock. */
+  lock: svg(
+    `<path fill="currentColor" d="M12 2a5 5 0 0 1 5 5v3h.5c1 0 1.5.6 1.5 1.5v8c0 1-.6 1.5-1.5 1.5h-11c-1 0-1.5-.6-1.5-1.5v-8c0-1 .6-1.5 1.5-1.5H7V7a5 5 0 0 1 5-5zm0 2.2A2.8 2.8 0 0 0 9.2 7v3h5.6V7A2.8 2.8 0 0 0 12 4.2zm0 9.3a1.6 1.6 0 0 0-.8 3v1.6h1.6v-1.6a1.6 1.6 0 0 0-.8-3z"/>`,
+  ),
+  /** A crown. */
+  crown: svg(
+    `<path fill="currentColor" d="M3 7.5l4.6 3.6L12 4l4.4 7.1L21 7.5 19.3 18H4.7zM5 19.5h14V21H5z"/>`,
+  ),
+  /** The player: a head and shoulders. */
+  you: svg(
+    `<circle cx="12" cy="8.2" r="4.2" fill="currentColor"/><path fill="currentColor" d="M4 21c0-4.3 3.6-7.3 8-7.3s8 3 8 7.3z"/>`,
+  ),
+  /** Two arrows, up and down. */
+  flip: svg(
+    `<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/>`,
+  ),
+  /** A flag on a pole. */
+  flag: svg(
+    `<path fill="currentColor" d="M5 2.5c.6 0 1 .4 1 1V4h11.6c.8 0 1.2.9.7 1.5L16 8.6l2.3 3.1c.5.6 0 1.5-.7 1.5H6v8.3a1 1 0 0 1-2 0V3.5c0-.6.4-1 1-1z"/>`,
+  ),
 } as const;
