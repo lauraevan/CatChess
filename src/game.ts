@@ -9,6 +9,7 @@ import * as progress from './progress';
 import { onChange as onSettingsChange } from './settings';
 import { openSettings } from './settingsPanel';
 import { confetti } from './confetti';
+import { CLASS_INFO, CLASS_ORDER, countClasses, reviewGame, type Review } from './review';
 
 export interface GameHandlers {
   home(): void;
@@ -39,6 +40,8 @@ export class GameScreen {
   private bubbleTimer = 0;
   private sequenceToken = 0;
   private resignArmed = false;
+  private review: Review | null = null;
+  private reviewProgress = 0; // 0-1 while the review runs
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   private unsubscribe: () => void = () => {};
 
@@ -127,6 +130,7 @@ export class GameScreen {
             <div class="bubble"><img class="head" hidden alt=""><span class="text"></span></div>
           </div>
           <div class="moves-panel">
+            <div class="coach" hidden></div>
             <div class="moves"></div>
             <div class="nav">
               <button data-nav="first" title="First move">«</button>
@@ -311,8 +315,39 @@ export class GameScreen {
     this.board.setPosition(c.fen(), { lastMove: last ? [last.from, last.to] : null, check, animate });
     this.board.setInteractive(this.viewPly === null && !this.over && this.chess.turn() === this.player ? this.player : null);
     this.el.classList.toggle('viewing-history', this.viewPly !== null);
+    this.renderReviewMarks(hist.length);
     this.renderMoves();
     this.renderBars();
+  }
+
+  /** After the game: the shown move's rating on the board and in a line above the moves. */
+  private renderReviewMarks(ply: number) {
+    const coach = this.$('.coach');
+    const rm = this.review && ply > 0 ? this.review.moves[ply - 1] : null;
+    if (!rm) {
+      this.board.setReviewMarks(null, null);
+      coach.hidden = true;
+      return;
+    }
+    const info = CLASS_INFO[rm.cls];
+    const quiet = rm.cls === 'brilliant' || rm.cls === 'great' || rm.cls === 'best' || rm.cls === 'excellent';
+    const showBest = !quiet && rm.bestFrom && rm.bestTo;
+    this.board.setReviewMarks(showBest ? [rm.bestFrom!, rm.bestTo!] : null, { sq: rm.to, cls: rm.cls, symbol: info.symbol });
+    const who = rm.color === this.player ? '' : `${this.cat.name}: `;
+    const what = {
+      brilliant: 'brilliant',
+      great: 'a great move, the only good one',
+      best: 'the best move',
+      excellent: 'excellent',
+      good: 'good',
+      inaccuracy: 'an inaccuracy',
+      mistake: 'a mistake',
+      miss: 'a miss: it let the chance slip',
+      blunder: 'a blunder',
+    }[rm.cls];
+    coach.hidden = false;
+    coach.className = `coach ${rm.cls}`;
+    coach.innerHTML = `<span class="cls-icon ${rm.cls}">${info.symbol}</span><span>${who}<b>${rm.san}</b> is ${what}.${showBest ? ` Best was <b>${rm.bestSan}</b>.` : ''}</span>`;
   }
 
   private renderBars() {
@@ -350,7 +385,11 @@ export class GameScreen {
     for (let i = 0; i < hist.length; i += 2) {
       html += `<div class="row"><span class="num">${i / 2 + 1}.</span>`;
       for (const j of [i, i + 1]) {
-        if (j < hist.length) html += `<span class="san ${cur === j + 1 ? 'cur' : ''}" data-ply="${j + 1}">${hist[j]}</span>`;
+        if (j < hist.length) {
+          const rm = this.review?.moves[j];
+          const icon = rm ? `<span class="cls-icon ${rm.cls}" title="${CLASS_INFO[rm.cls].label}">${CLASS_INFO[rm.cls].symbol}</span>` : '';
+          html += `<span class="san ${cur === j + 1 ? 'cur' : ''}" data-ply="${j + 1}">${icon}${hist[j]}</span>`;
+        }
         else html += '<span></span>';
       }
       html += '</div>';
@@ -489,6 +528,50 @@ export class GameScreen {
     else this.say(rand(lines), ev);
     this.$('.resign').hidden = true;
     setTimeout(() => this.showResult(result, why, outcome), 900);
+    void this.runReview();
+  }
+
+  /** Rates every move once the game is over (Stockfish, a second or so per ten moves). */
+  private async runReview() {
+    const token = this.token;
+    const r = await reviewGame(this.chess.history({ verbose: true }), getEngine(), {
+      depth: 11,
+      cancelled: () => token !== this.token,
+      onProgress: (done, total) => {
+        this.reviewProgress = done / total;
+        this.renderReviewBox();
+      },
+    });
+    if (!r || token !== this.token) return;
+    this.review = r;
+    this.renderReviewBox();
+    this.refresh(false);
+  }
+
+  /** The review summary in the result window: accuracy and how many moves of each kind. */
+  private renderReviewBox() {
+    const box = this.el.querySelector<HTMLElement>('.review-box');
+    if (!box) return;
+    const r = this.review;
+    if (!r) {
+      box.innerHTML = `<div class="rv-loading">Reviewing your moves… ${Math.round(this.reviewProgress * 100)}%<div class="rv-bar"><i style="width:${this.reviewProgress * 100}%"></i></div></div>`;
+      return;
+    }
+    const me = this.player;
+    const them = me === 'w' ? 'b' : 'w';
+    const mine = countClasses(r, me);
+    const theirs = countClasses(r, them);
+    const rows = CLASS_ORDER.filter((c) => mine[c] || theirs[c])
+      .map(
+        (c) =>
+          `<div class="rv-row"><span class="rv-n">${mine[c] || ''}</span><span class="rv-cls"><span class="cls-icon ${c}">${CLASS_INFO[c].symbol}</span>${CLASS_INFO[c].label}</span><span class="rv-n">${theirs[c] || ''}</span></div>`,
+      )
+      .join('');
+    box.innerHTML = `
+      <div class="rv-acc"><div><b>${r.accuracy[me].toFixed(1)}</b><small>Your accuracy</small></div><div><b>${r.accuracy[them].toFixed(1)}</b><small>${this.cat.name}</small></div></div>
+      <div class="rv-table"><div class="rv-row rv-head"><span>You</span><span></span><span>${this.cat.name}</span></div>${rows}</div>`;
+    const btn = this.el.querySelector<HTMLButtonElement>('.review');
+    if (btn) btn.disabled = false;
   }
 
   private showResult(result: 'w' | 'l' | 'd', why: string, outcome: progress.Outcome) {
@@ -526,6 +609,7 @@ export class GameScreen {
           <div class="stars">${starRow}</div>
           ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${progress.totalStars()} of ${LADDER.length * 3}</div>` : ''}
           ${streakText}
+          <div class="review-box"></div>
           ${
             next
               ? `<div class="unlock"><img src="${next.avatar}" alt=""><div><div class="ul-title">All four cats beaten. Something stirs…</div><div class="ul-name">??? (????)</div></div></div>`
@@ -535,7 +619,7 @@ export class GameScreen {
             ${next ? `<button class="primary next">Face what stirs</button>` : ''}
             ${suggest ? `<button class="primary next">Next: ${suggest.name} (${suggest.elo})</button>` : ''}
             <button class="${next || suggest ? 'ghost' : 'primary'} rematch">${result === 'w' ? 'Play again' : 'Rematch'}</button>
-            <button class="ghost review">Review game</button>
+            <button class="ghost review" ${this.review ? '' : 'disabled'}>Review moves</button>
             <button class="ghost all-cats">All cats</button>
           </div>
         </div>
@@ -544,7 +628,12 @@ export class GameScreen {
     if (next) setTimeout(() => sound('unlock'), 600);
     const close = () => (root.innerHTML = '');
     root.querySelector('.x')!.addEventListener('click', close);
-    root.querySelector('.review')!.addEventListener('click', close);
+    root.querySelector('.review')!.addEventListener('click', () => {
+      close();
+      // Start at your first move, with its rating on the board.
+      this.goto(this.player === 'w' ? 1 : Math.min(2, this.chess.history().length));
+    });
+    this.renderReviewBox();
     root.querySelector('.rematch')!.addEventListener('click', () => this.handlers.playCat(c.id));
     root.querySelector('.all-cats')!.addEventListener('click', () => this.handlers.home());
     const target = next ?? suggest;

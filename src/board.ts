@@ -57,6 +57,10 @@ export class Board {
   private hoverSq: Square | null = null;
   private arrows: [Square, Square][] = [];
   private marks = new Set<Square>();
+  /** Game review: the engine's better move, and a rating badge on the square a move landed on. */
+  private hint: [Square, Square] | null = null;
+  private badge: { sq: Square; cls: string; symbol: string } | null = null;
+  private badgeEl = document.createElement('div');
   private rightStart: Square | null = null;
   private promo: HTMLDivElement | null = null;
   private moveListener = (e: PointerEvent) => this.onMoveEvt(e);
@@ -72,7 +76,9 @@ export class Board {
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.setAttribute('class', 'arrows');
     this.svg.setAttribute('viewBox', '0 0 8 8');
-    this.el.append(this.squaresEl, this.piecesEl, this.svg);
+    this.badgeEl.className = 'move-badge';
+    this.badgeEl.hidden = true;
+    this.el.append(this.squaresEl, this.piecesEl, this.svg, this.badgeEl);
     parent.append(this.el);
     for (let i = 0; i < 64; i++) this.squaresEl.append(document.createElement('div'));
     this.el.addEventListener('pointerdown', (e) => this.onDown(e));
@@ -98,6 +104,7 @@ export class Board {
     this.pieces.forEach((p) => this.place(p.el, p.sq));
     this.renderSquares();
     this.renderArrows();
+    this.renderBadge();
   }
 
   getOrientation() {
@@ -158,6 +165,25 @@ export class Board {
     this.pieces = keep;
     if (this.selected && !this.pieceAt(this.selected)) this.deselect();
     this.renderSquares();
+  }
+
+  /** Shows (or, with nulls, hides) the review's best-move arrow and rating badge. */
+  setReviewMarks(hint: [Square, Square] | null, badge: { sq: Square; cls: string; symbol: string } | null) {
+    this.hint = hint;
+    this.badge = badge;
+    this.renderArrows();
+    this.renderBadge();
+  }
+
+  private renderBadge() {
+    const b = this.badge;
+    this.badgeEl.hidden = !b;
+    if (!b) return;
+    const [x, y] = this.coords(b.sq);
+    this.badgeEl.className = `move-badge ${b.cls}`;
+    this.badgeEl.textContent = b.symbol;
+    this.badgeEl.style.left = `${(x + 1) * 12.5}%`;
+    this.badgeEl.style.top = `${y * 12.5}%`;
   }
 
   clearAnnotations() {
@@ -373,8 +399,12 @@ export class Board {
 
   private renderArrows() {
     const ns = 'http://www.w3.org/2000/svg';
-    this.svg.innerHTML = `<defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="rgba(255,170,0,.85)"/></marker></defs>`;
-    for (const [a, b] of this.arrows) {
+    this.svg.innerHTML =
+      `<defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="rgba(255,170,0,.85)"/></marker>` +
+      `<marker id="ahint" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="rgba(40,180,90,.9)"/></marker></defs>`;
+    const drawn: [Square, Square, boolean][] = this.arrows.map(([a, b]) => [a, b, false]);
+    if (this.hint) drawn.push([this.hint[0], this.hint[1], true]);
+    for (const [a, b, isHint] of drawn) {
       const [x1, y1] = this.coords(a);
       const [x2, y2] = this.coords(b);
       const cx1 = x1 + 0.5,
@@ -389,10 +419,10 @@ export class Board {
       line.setAttribute('y1', String(cy1));
       line.setAttribute('x2', String(ex));
       line.setAttribute('y2', String(ey));
-      line.setAttribute('stroke', 'rgba(255,170,0,.85)');
+      line.setAttribute('stroke', isHint ? 'rgba(40,180,90,.9)' : 'rgba(255,170,0,.85)');
       line.setAttribute('stroke-width', '0.17');
       line.setAttribute('stroke-linecap', 'round');
-      line.setAttribute('marker-end', 'url(#ah)');
+      line.setAttribute('marker-end', isHint ? 'url(#ahint)' : 'url(#ah)');
       this.svg.append(line);
     }
   }
