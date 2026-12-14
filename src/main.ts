@@ -7,6 +7,7 @@ import { applyBoardTheme, pieceUrl } from './settings';
 import { openSettings } from './settingsPanel';
 import { getEngine, loadMaia } from './engine/browser';
 import { ICONS } from './icons';
+import { Board } from './board';
 import { CLASS_INFO, CLASS_ORDER } from './review';
 
 // The page: a sidebar (a tab bar on phones) and the current screen beside it.
@@ -62,87 +63,198 @@ function route() {
     if (g) return startGame(g.catId, g.color, g.moves);
     return navigate('');
   }
-  if (CATS.some((c) => c.id === h) && progress.isUnlocked(h as CatId)) return renderPregame(h as CatId);
-  renderHome();
+  if (CATS.some((c) => c.id === h)) {
+    if (h === 'hydra' && progress.isUnlocked('hydra') && !progress.hydraSeen()) return hydraReveal();
+    return renderPlay(h as CatId);
+  }
+  renderPlay();
 }
 window.addEventListener('hashchange', route);
 
 const home = () => navigate('');
 const playCat = (id: CatId) => navigate(id);
 const history = () => navigate('history');
+const rematch = (id: CatId) => {
+  const pref = localStorage.getItem('catchess.color') ?? 'r';
+  startGame(id, pref === 'w' || pref === 'b' ? pref : Math.random() < 0.5 ? 'w' : 'b');
+};
 
-function show(el: HTMLElement) {
+let cleanup: (() => void) | null = null;
+function show(el: HTMLElement, onLeave?: () => void) {
   current?.destroy();
   current = null;
+  cleanup?.();
+  cleanup = onLeave ?? null;
   app.replaceChildren(el);
   window.scrollTo(0, 0);
 }
 
-// ---------- home ----------
+// ---------- play: pick a cat (board on the left, the cats on the right) ----------
 
-function renderHome() {
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+/** The cat to show when none is named: the last one picked, else the first one not yet beaten. */
+function defaultCat(): CatId {
+  const last = localStorage.getItem('catchess.lastCat') as CatId | null;
+  if (last && CATS.some((c) => c.id === last)) return last;
+  return progress.GUARDS.find((id) => !progress.isBeaten(id)) ?? (progress.isUnlocked('hydra') ? 'hydra' : progress.GUARDS[0]);
+}
+
+function renderPlay(selected: CatId = defaultCat()) {
   const el = document.createElement('div');
-  el.className = 'screen home';
+  el.className = 'screen play-page';
   const saved = progress.loadGame();
   const savedCat = saved ? catById(saved.catId) : null;
+  const guardsDone = progress.guardsBeaten();
   el.innerHTML = `
-    <header class="hero">
-      <div class="logo"><img src="${pieceUrl('wN')}" alt=""><span>Cat Chess</span></div>
-      <p class="sub">Four cats. One final boss. Beat all four to wake it.</p>
-      <div class="badges">
-        <span class="badge stars-badge">★ ${progress.totalStars()} / ${LADDER.length * 3}</span>
-        ${progress.streak().streak >= 2 ? `<span class="badge fire">🔥 ${progress.streak().streak} win streak</span>` : ''}
-        ${progress.streak().best >= 2 ? `<span class="badge">Best streak ${progress.streak().best}</span>` : ''}
+    <div class="layout">
+      <div class="board-col">
+        <div class="pbar opp"><img class="pav" alt=""><div class="pinfo"><div class="pname"></div></div></div>
+        <div class="board-wrap"></div>
+        <div class="pbar me"><div class="pav you">🧑</div><div class="pinfo"><div class="pname">You</div></div></div>
       </div>
-      <button class="ghost gear" title="Settings">⚙︎ Settings</button>
-    </header>
-    ${
-      savedCat
-        ? `<div class="resume"><img src="${savedCat.avatar}" alt=""><div>You have a game in progress against <b>${savedCat.name}</b>.</div><button class="primary resume-btn">Resume</button><button class="ghost discard">Discard</button></div>`
-        : ''
-    }
-    <div class="ladder"></div>
+      <aside class="bots-panel">
+        <div class="bp-head">${ICONS.paw}<span>Play Cats</span></div>
+        <div class="bp-scroll">
+          ${
+            savedCat
+              ? `<div class="resume"><img src="${savedCat.avatar}" alt=""><div>Game in progress vs <b>${savedCat.name}</b></div><button class="primary resume-btn">Resume</button><button class="ghost discard" title="Discard">✕</button></div>`
+              : ''
+          }
+          <div class="bp-hero">
+            <div class="bp-av"><img alt=""><span class="lock">🔒</span></div>
+            <div class="bubble show"><img class="head" hidden alt=""><span class="text"></span></div>
+          </div>
+          <div class="bp-name"></div>
+          <div class="bp-bio"></div>
+          <div class="bp-extra"></div>
+          <div class="bp-group">
+            <div class="bp-gtitle">House Cats <small>${guardsDone} of ${progress.GUARDS.length} beaten</small></div>
+            <div class="bp-grid guards"></div>
+          </div>
+          <div class="bp-group">
+            <div class="bp-gtitle bossg">Final Boss</div>
+            <div class="bp-grid bossgrid"></div>
+          </div>
+        </div>
+        <div class="bp-foot">
+          <div class="colors">
+            <button data-c="w" title="Play as White"><span class="king"><img src="${pieceUrl('wK')}" alt=""></span></button>
+            <button data-c="r" title="Random colour"><span class="king half"><img src="${pieceUrl('wK')}" alt=""><img src="${pieceUrl('bK')}" alt=""></span></button>
+            <button data-c="b" title="Play as Black"><span class="king"><img src="${pieceUrl('bK')}" alt=""></span></button>
+          </div>
+          <button class="primary play big">Play</button>
+        </div>
+      </aside>
+    </div>
     <footer class="foot">
       <button class="link reset">Reset progress</button>
       <span>Cats' moves: Maia-3 by CSSLab, U. of Toronto (AGPLv3) · Engine: Stockfish (GPLv3) · Pieces: sadsnake1 (CC BY-NC-SA 4.0), Armando Hernandez Marroquin and Colin M.L. Burnett (GPLv2+)</span>
     </footer>`;
-  const ladder = el.querySelector('.ladder')!;
-  LADDER.forEach((id, i) => {
+
+  const $ = <T extends HTMLElement = HTMLElement>(q: string) => el.querySelector<T>(q)!;
+  const board = new Board($('.board-wrap'), { destinations: () => [], isPromotion: () => false, onMove: () => {} });
+  board.setInteractive(null);
+  board.setPosition(START_FEN);
+
+  // The cat tiles.
+  const tile = (id: CatId) => {
     const c = catById(id);
     const unlocked = progress.isUnlocked(id);
-    const beaten = progress.isBeaten(id);
-    const rec = progress.record(id);
     const hidden = id === 'hydra' && !unlocked;
-    const have = progress.stars(id);
-    const starRow = unlocked
-      ? `<span class="mini-stars">${progress.STARS.map((st) => `<b class="${have.includes(st.id) ? 'on' : ''}" title="${st.label}">★</b>`).join('')}</span>`
-      : '';
-    const card = document.createElement('button');
-    card.className = `card ${id} ${unlocked ? '' : 'locked'} ${beaten ? 'beaten' : ''}`;
-    card.disabled = !unlocked;
-    card.innerHTML = `
-      <div class="rung">${id === 'hydra' ? '👑' : i + 1}</div>
-      <div class="av-wrap"><img class="av" src="${c.avatar}" alt="">${beaten ? '<span class="crown" title="Beaten">✓</span>' : ''}${unlocked ? '' : '<span class="lock">🔒</span>'}</div>
-      <div class="info">
-        <div class="name">${hidden ? '???' : c.name} <span class="elo">${hidden ? '????' : c.elo}</span>${id === 'hydra' && !hidden ? '<span class="boss">FINAL BOSS</span>' : ''}${starRow}</div>
-        <div class="tag">${hidden ? 'Something waits at the top of the ladder.' : c.tagline}</div>
-        <div class="meta">${
-          unlocked
-            ? rec.w + rec.l + rec.d
-              ? `${rec.w}W · ${rec.l}L · ${rec.d}D`
-              : 'Not played yet'
-            : `Beat all four cats to unlock · ${progress.guardsBeaten()} of ${progress.GUARDS.length} beaten`
-        }</div>
-        ${hidden ? `<div class="lockbar"><i style="width:${(100 * progress.guardsBeaten()) / progress.GUARDS.length}%"></i></div>` : ''}
-      </div>
-      <div class="go">${unlocked ? 'Play ›' : ''}</div>`;
-    card.addEventListener('click', () => playCat(id));
-    ladder.append(card);
+    const have = progress.stars(id).length;
+    const b = document.createElement('button');
+    b.className = `bt ${id} ${unlocked ? '' : 'locked'} ${progress.isBeaten(id) ? 'beaten' : ''}`;
+    b.dataset.id = id;
+    b.title = hidden ? '???' : `${c.name} (${c.elo})`;
+    b.innerHTML = `<span class="bt-av"><img src="${c.avatar}" alt="">${progress.isBeaten(id) ? '<i class="tick">✓</i>' : ''}${unlocked ? '' : '<i class="lk">🔒</i>'}</span>
+      <span class="bt-name">${hidden ? '???' : c.name}</span>
+      <span class="bt-elo">${hidden ? '????' : c.elo}</span>
+      ${unlocked ? `<span class="bt-stars">${[0, 1, 2].map((i) => `<b class="${i < have ? 'on' : ''}">★</b>`).join('')}</span>` : ''}`;
+    b.addEventListener('click', () => select(id, true));
+    return b;
+  };
+  progress.GUARDS.forEach((id) => $('.guards').append(tile(id)));
+  $('.bossgrid').append(tile('hydra'));
+
+  // Colour choice: also turns the preview board.
+  let color = localStorage.getItem('catchess.color') ?? 'r';
+  const colorBtns = el.querySelectorAll<HTMLButtonElement>('.colors button');
+  const markColor = () => {
+    colorBtns.forEach((b) => b.classList.toggle('sel', b.dataset.c === color));
+    const o = color === 'b' ? 'b' : 'w';
+    board.setOrientation(o);
+  };
+  colorBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      color = b.dataset.c!;
+      localStorage.setItem('catchess.color', color);
+      markColor();
+    }),
+  );
+  markColor();
+
+  // The selected cat: hero, speech bubble, player bar.
+  let speakToken = 0;
+  const bubble = $('.bubble');
+  const bubbleText = $('.bubble .text');
+  const head = $<HTMLImageElement>('.bubble .head');
+  const say = (text: string, who?: string) => {
+    bubbleText.textContent = text;
+    if (who && who !== 'all' && HEAD_PHOTOS[who as keyof typeof HEAD_PHOTOS]) {
+      head.src = HEAD_PHOTOS[who as keyof typeof HEAD_PHOTOS];
+      head.hidden = false;
+    } else head.hidden = true;
+    bubble.classList.remove('pop');
+    void bubble.offsetWidth;
+    bubble.classList.add('pop');
+  };
+  function select(id: CatId, byClick = false) {
+    const c = catById(id);
+    const unlocked = progress.isUnlocked(id);
+    if (byClick && id === 'hydra' && unlocked && !progress.hydraSeen()) return navigate('hydra');
+    selected = id;
+    if (unlocked) localStorage.setItem('catchess.lastCat', id);
+    if (location.hash.slice(1) !== id && (location.hash.slice(1) !== '' || byClick)) window.history.replaceState(null, '', '#' + id);
+    const hidden = id === 'hydra' && !unlocked;
+    el.classList.toggle('theme-hydra', id === 'hydra' && unlocked);
+    el.querySelectorAll<HTMLElement>('.bt').forEach((b) => b.classList.toggle('sel', b.dataset.id === id));
+    $<HTMLImageElement>('.bp-av img').src = c.avatar;
+    $('.bp-av').classList.toggle('locked', !unlocked);
+    $('.bp-name').innerHTML = hidden
+      ? `??? <span class="elo">????</span>`
+      : `${c.name} <span class="elo">${c.elo}</span>${id === 'hydra' ? '<span class="boss">FINAL BOSS</span>' : ''}`;
+    $('.bp-bio').textContent = hidden ? 'Something waits at the top of the ladder. Beat all four house cats to wake it.' : c.bio;
+    $('.bp-extra').innerHTML = unlocked
+      ? `<div class="goals">${progress.STARS.map((st) => `<span class="${progress.stars(id).includes(st.id) ? 'on' : ''}">★ ${st.label}</span>`).join('')}</div>`
+      : `<div class="lockrow"><div class="lockbar"><i style="width:${(100 * guardsDone) / progress.GUARDS.length}%"></i></div><small>${guardsDone} / ${progress.GUARDS.length}</small></div>`;
+    $<HTMLImageElement>('.pbar.opp .pav').src = c.avatar;
+    $('.pbar.opp .pname').innerHTML = hidden ? '??? <span class="elo">(????)</span>' : `${c.name} <span class="elo">(${c.elo})</span>`;
+    const play = $<HTMLButtonElement>('.play');
+    play.disabled = !unlocked;
+    play.textContent = unlocked ? `Play ${c.name}` : 'Locked';
+    // Speak.
+    const token = ++speakToken;
+    if (hidden) return say('...');
+    const lines = c.lines.intro.map(toLine);
+    let i = 0;
+    const next = () => {
+      if (token !== speakToken || !el.isConnected) return;
+      const l = lines[i];
+      say(l.text, l.head);
+      if (++i < lines.length) setTimeout(next, 2600);
+    };
+    next();
+  }
+
+  $('.play').addEventListener('click', () => {
+    if (!progress.isUnlocked(selected)) return;
+    const real = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : (color as 'w' | 'b');
+    startGame(selected, real);
   });
-  el.querySelector('.gear')!.addEventListener('click', () => openSettings());
   // An in-page confirm: browser dialogs are blocked where the game is embedded.
   let armed = false;
-  el.querySelector('.reset')!.addEventListener('click', (e) => {
+  $('.reset').addEventListener('click', (e) => {
     const b = e.currentTarget as HTMLButtonElement;
     if (!armed) {
       armed = true;
@@ -154,7 +266,8 @@ function renderHome() {
       return;
     }
     progress.resetProgress();
-    renderHome();
+    localStorage.removeItem('catchess.lastCat');
+    navigate('');
   });
   el.querySelector('.resume-btn')?.addEventListener('click', () => {
     const g = progress.loadGame()!;
@@ -162,83 +275,23 @@ function renderHome() {
   });
   el.querySelector('.discard')?.addEventListener('click', () => {
     progress.clearSavedGame();
-    renderHome();
+    renderPlay(selected);
   });
-  show(el);
-}
-
-// ---------- pre-game ----------
-
-function renderPregame(id: CatId) {
-  if (id === 'hydra' && !progress.hydraSeen()) return hydraReveal();
-  const c = catById(id);
-  const el = document.createElement('div');
-  el.className = `screen pregame ${id} ${id === 'hydra' ? 'theme-hydra' : ''}`;
-  const intro = c.lines.intro.map(toLine);
-  el.innerHTML = `
-    <header class="topbar"><button class="ghost back">‹ Cats</button><div class="title">Cat Chess</div><div class="spacer"></div></header>
-    <div class="pg">
-      <div class="pg-photo"><img src="${c.photo}" alt="${c.name}"></div>
-      <div class="pg-info">
-        <div class="pg-name">${c.name} <span class="elo">${c.elo}</span></div>
-        <div class="bubble show big"><img class="head" hidden alt=""><span class="text"></span></div>
-        <p class="bio">${c.bio}</p>
-        <div class="goals">${progress.STARS.map((st) => `<span class="${progress.stars(id).includes(st.id) ? 'on' : ''}">★ ${st.label}</span>`).join('')}</div>
-        <div class="pick-label">Play as</div>
-        <div class="colors">
-          <button data-c="w" title="White"><span class="king"><img src="${pieceUrl('wK')}" alt=""></span>White</button>
-          <button data-c="r" class="sel" title="Random"><span class="king half"><img src="${pieceUrl('wK')}" alt=""><img src="${pieceUrl('bK')}" alt=""></span>Random</button>
-          <button data-c="b" title="Black"><span class="king"><img src="${pieceUrl('bK')}" alt=""></span>Black</button>
-        </div>
-        <button class="primary play">Play</button>
-      </div>
-    </div>`;
-  let color = localStorage.getItem('catchess.color') ?? 'r';
-  const btns = el.querySelectorAll<HTMLButtonElement>('.colors button');
-  const mark = () => btns.forEach((b) => b.classList.toggle('sel', b.dataset.c === color));
-  mark();
-  btns.forEach((b) =>
-    b.addEventListener('click', () => {
-      color = b.dataset.c!;
-      localStorage.setItem('catchess.color', color);
-      mark();
-    }),
-  );
-  el.querySelector('.back')!.addEventListener('click', home);
-  el.querySelector('.play')!.addEventListener('click', () => {
-    const real = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : (color as 'w' | 'b');
-    startGame(id, real);
-  });
-  show(el);
-  // Speak the intro line(s).
-  const bubbleText = el.querySelector('.bubble .text')!;
-  const head = el.querySelector<HTMLImageElement>('.bubble .head')!;
-  let i = 0;
-  const speak = () => {
-    if (!el.isConnected) return;
-    const l = intro[i % intro.length];
-    bubbleText.textContent = l.text;
-    if (l.head && l.head !== 'all') {
-      head.src = HEAD_PHOTOS[l.head];
-      head.hidden = false;
-    } else head.hidden = true;
-    i++;
-    if (i < intro.length) setTimeout(speak, 2600);
-  };
-  speak();
-  void getEngine(); // warm up the engines while the player picks a colour
+  show(el, () => board.destroy());
+  select(selected);
+  void getEngine(); // warm up the engines while the player picks
   loadMaia().catch(() => {});
 }
 
 function startGame(id: CatId, color: 'w' | 'b', moves: string[] = []) {
-  const g = new GameScreen(id, color, { home, playCat, history }, moves);
+  const g = new GameScreen(id, color, { home, playCat, history, rematch }, moves);
   show(g.el);
   current = g;
   if (location.hash !== '#play') location.hash = 'play';
 }
 
 function openReplay(rec: progress.GameRecord) {
-  const g = new GameScreen(rec.catId, rec.color, { home, playCat, history }, rec.moves, rec);
+  const g = new GameScreen(rec.catId, rec.color, { home, playCat, history, rematch }, rec.moves, rec);
   show(g.el);
   current = g;
 }
@@ -382,7 +435,7 @@ function hydraReveal() {
     if (!stop) finish();
   })();
   el.querySelector('.skip')!.addEventListener('click', finish);
-  el.querySelector('.face')!.addEventListener('click', () => renderPregame('hydra'));
+  el.querySelector('.face')!.addEventListener('click', () => renderPlay('hydra'));
   el.querySelector('.flee')!.addEventListener('click', home);
 }
 

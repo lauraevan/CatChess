@@ -84,6 +84,11 @@ export interface MaiaStyle {
   elo: number;
   /** 1 = sample exactly as people do; lower = stick to the most popular move more often. */
   temperature: number;
+  /**
+   * Chance per move of a bot-style slip: instead of Maia's move, a move that throws away
+   * material (as chess.com's bots do, which play far below people of the same rating).
+   */
+  slip?: number;
 }
 
 export type Style = HumanStyle | EloStyle | AttentionStyle | BeginnerStyle | MaiaStyle;
@@ -245,9 +250,14 @@ async function maiaMove(chess: Chess, style: MaiaStyle, analyser: Analyser, rng:
     analyser.analyse(fen, chess.moves().length, 6),
   ]);
   const weights = policy.map((x) => Math.pow(x.p, 1 / style.temperature));
-  const chosen = pickWeighted(policy, weights, rng).move;
+  let uci = uciOf(pickWeighted(policy, weights, rng).move);
   const best = candidates.length ? Math.max(...candidates.map((c) => c.score)) : null;
-  const uci = uciOf(chosen);
+  if (style.slip && best !== null && rng() < style.slip) {
+    // Something that drops between a pawn and a half and a rook; else any worse move.
+    const drops = candidates.filter((c) => best - c.score >= 150 && best - c.score <= 600);
+    const worse = drops.length ? drops : candidates.filter((c) => best - c.score >= 50 && best - c.score < 3000);
+    if (worse.length) uci = worse[Math.floor(rng() * worse.length)].uci;
+  }
   const raw = candidates.find((c) => c.uci === uci)?.score;
   return { uci, bestScore: best, loss: best !== null && raw !== undefined ? best - raw : null, impulsive: false };
 }

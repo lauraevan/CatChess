@@ -39,6 +39,8 @@ export interface ReviewedMove {
 
 export interface Review {
   moves: ReviewedMove[];
+  /** The engine's score of each position (index = ply), in centipawns from White's side. */
+  evals: number[];
   accuracy: { w: number; b: number };
 }
 
@@ -146,8 +148,10 @@ export async function reviewGame(
     accSum[m.color] += moveAccuracy(loss);
     accN[m.color]++;
   }
+  const whiteEvals = evals.map((e, i) => (new Chess(fens[i]).turn() === 'w' ? e : -e));
   return {
     moves,
+    evals: whiteEvals,
     accuracy: {
       w: accN.w ? accSum.w / accN.w : 100,
       b: accN.b ? accSum.b / accN.b : 100,

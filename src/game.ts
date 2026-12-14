@@ -2,19 +2,22 @@
 import { Chess, type Move } from 'chess.js';
 import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
 import { catById, HEAD_PHOTOS, LADDER, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
-import { chooseMove } from './engine/brain';
+import { chooseMove, MATE_SCORE } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
 import * as progress from './progress';
 import { onChange as onSettingsChange } from './settings';
 import { openSettings } from './settingsPanel';
 import { confetti } from './confetti';
+import { ICONS } from './icons';
 import { CLASS_INFO, CLASS_ORDER, countClasses, reviewGame, type Review } from './review';
 
 export interface GameHandlers {
   home(): void;
   playCat(id: CatId): void;
   history(): void;
+  /** A new game against the same cat at once, in the player's usual colour. */
+  rematch(id: CatId): void;
 }
 
 const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -87,7 +90,7 @@ export class GameScreen {
       this.refresh(false);
       this.$('.actions').innerHTML = `<button class="ghost back-history">‹ History</button><button class="primary rematch2">Play ${this.cat.name}</button>`;
       this.$('.back-history').addEventListener('click', () => this.handlers.history());
-      this.$('.rematch2').addEventListener('click', () => this.handlers.playCat(this.cat.id));
+      this.$('.rematch2').addEventListener('click', () => this.handlers.rematch(this.cat.id));
       const res = replay.result === 'w' ? 'You won' : replay.result === 'l' ? `${this.cat.name} won` : 'Draw';
       this.say({ text: `${res} ${replay.why}. Reviewing the moves…` }, 'start');
       void this.runReview().then(() => this.say({ text: `${res} ${replay.why}. Click a move to see how it was rated.` }, 'start'));
@@ -131,7 +134,7 @@ export class GameScreen {
               <div class="caps"></div>
             </div>
           </div>
-          <div class="board-wrap"></div>
+          <div class="board-wrap"><div class="evalbar" hidden><i></i><span></span></div></div>
           <div class="pbar me">
             <div class="pav you">🧑</div>
             <div class="pinfo">
@@ -169,6 +172,7 @@ export class GameScreen {
     this.$('.gear').addEventListener('click', () => openSettings());
     this.$('.flip').addEventListener('click', () => {
       this.board.setOrientation(this.board.getOrientation() === 'w' ? 'b' : 'w');
+      this.$('.evalbar').classList.toggle('flipped', this.board.getOrientation() === 'b');
       this.renderBars();
     });
     this.$('.resign').addEventListener('click', () => this.onResign());
@@ -336,8 +340,28 @@ export class GameScreen {
     this.renderBars();
   }
 
+  /** After the game, beside the board: who is winning in the position shown, from the review. */
+  private renderEvalBar(ply: number) {
+    const bar = this.$('.evalbar');
+    const e = this.review?.evals[ply];
+    if (e === undefined) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    const mate = Math.abs(e) > MATE_SCORE / 2;
+    // White's share of the bar: the same winning-chance curve the review uses, capped so neither side vanishes.
+    const white = mate ? (e > 0 ? 100 : 0) : Math.max(4, Math.min(96, 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * e)) - 1)));
+    const label = mate ? `M${Math.max(1, Math.round((MATE_SCORE - Math.abs(e)) / 100))}` : (Math.abs(e) / 100).toFixed(1);
+    bar.classList.toggle('flipped', this.board.getOrientation() === 'b');
+    bar.classList.toggle('black-ahead', e < 0);
+    bar.querySelector<HTMLElement>('i')!.style.height = `${white}%`;
+    bar.querySelector('span')!.textContent = label;
+  }
+
   /** After the game: the shown move's rating on the board and in a line above the moves. */
   private renderReviewMarks(ply: number) {
+    this.renderEvalBar(ply);
     const coach = this.$('.coach');
     const rm = this.review && ply > 0 ? this.review.moves[ply - 1] : null;
     if (!rm) {
@@ -628,29 +652,39 @@ export class GameScreen {
           ? `<div class="streak cold">Best streak: ${outcome.bestStreak}. Go again?</div>`
           : '';
     const root = this.$('.modal-root');
-    const avatar = c.avatar;
+    const icon = result === 'w' ? ICONS.trophy : result === 'd' ? ICONS.paw : '';
     root.innerHTML = `
       <div class="modal-backdrop">
         <div class="modal result ${result}">
-          <button class="x" title="Close">×</button>
-          <div class="result-head">${head}</div>
-          <div class="result-why">${why}</div>
-          <img class="result-av" src="${avatar}" alt="">
-          <div class="stars">${starRow}</div>
-          ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${progress.totalStars()} of ${LADDER.length * 3}</div>` : ''}
-          ${streakText}
-          <div class="review-box"></div>
-          ${
-            next
-              ? `<div class="unlock"><img src="${next.avatar}" alt=""><div><div class="ul-title">All four cats beaten. Something stirs…</div><div class="ul-name">??? (????)</div></div></div>`
-              : ''
-          }
-          <div class="result-actions">
-            ${next ? `<button class="primary next">Face what stirs</button>` : ''}
-            ${suggest ? `<button class="primary next">Next: ${suggest.name} (${suggest.elo})</button>` : ''}
-            <button class="${next || suggest ? 'ghost' : 'primary'} rematch">${result === 'w' ? 'Play again' : 'Rematch'}</button>
-            <button class="ghost review" ${this.review ? '' : 'disabled'}>Review moves</button>
-            <button class="ghost all-cats">All cats</button>
+          <div class="result-top">
+            <button class="x" title="Close">×</button>
+            <div class="result-head">${icon}${head}</div>
+            <div class="result-why">${why}</div>
+          </div>
+          <div class="result-body">
+            <div class="versus">
+              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">🧑</div><span>You</span></div>
+              <span class="vs">vs</span>
+              <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${c.elo}</small></span></div>
+            </div>
+            <div class="stars">${starRow}</div>
+            ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${progress.totalStars()} of ${LADDER.length * 3}</div>` : ''}
+            ${streakText}
+            ${
+              next
+                ? `<div class="unlock"><img src="${next.avatar}" alt=""><div><div class="ul-title">All four cats beaten. Something stirs…</div><div class="ul-name">??? (????)</div></div></div>`
+                : ''
+            }
+            <div class="review-box"></div>
+            <div class="result-actions">
+              ${next ? `<button class="primary big next">Face what stirs</button>` : ''}
+              <button class="${next ? 'ghost' : 'primary big'} review" ${this.review ? '' : 'disabled'}>${ICONS.star}Game Review</button>
+              ${suggest ? `<button class="ghost next">Next: ${suggest.name} (${suggest.elo})</button>` : ''}
+              <div class="ra-row">
+                <button class="ghost all-cats">New Cat</button>
+                <button class="ghost rematch">Rematch</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>`;
@@ -664,14 +698,14 @@ export class GameScreen {
       this.goto(this.player === 'w' ? 1 : Math.min(2, this.chess.history().length));
     });
     this.renderReviewBox();
-    root.querySelector('.rematch')!.addEventListener('click', () => this.handlers.playCat(c.id));
+    root.querySelector('.rematch')!.addEventListener('click', () => this.handlers.rematch(c.id));
     root.querySelector('.all-cats')!.addEventListener('click', () => this.handlers.home());
     const target = next ?? suggest;
     root.querySelector('.next')?.addEventListener('click', () => this.handlers.playCat(target!.id));
     // After closing, the side panel offers the same choices.
     const acts = this.$('.actions');
-    acts.innerHTML = `<button class="primary rematch2">Rematch</button><button class="ghost home2">All cats</button>`;
-    acts.querySelector('.rematch2')!.addEventListener('click', () => this.handlers.playCat(c.id));
+    acts.innerHTML = `<button class="primary rematch2">Rematch</button><button class="ghost home2">New Cat</button>`;
+    acts.querySelector('.rematch2')!.addEventListener('click', () => this.handlers.rematch(c.id));
     acts.querySelector('.home2')!.addEventListener('click', () => this.handlers.home());
   }
 }
