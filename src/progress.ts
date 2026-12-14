@@ -62,7 +62,10 @@ function load(): Progress {
 }
 
 let state = load();
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const save = () => {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  window.dispatchEvent(new Event('catchess:progress'));
+};
 
 export function isBeaten(id: CatId) {
   return state.beaten.includes(id);
@@ -134,6 +137,7 @@ export function resetProgress() {
   state = fresh();
   save();
   clearSavedGame();
+  localStorage.removeItem('catchess.history.v1');
 }
 
 export function saveGame(g: SavedGame) {
@@ -151,4 +155,54 @@ export function loadGame(): SavedGame | null {
 
 export function clearSavedGame() {
   localStorage.removeItem(GAME_KEY);
+}
+
+// ---------- finished games, for the History and Stats pages ----------
+
+export interface GameRecord {
+  id: string;
+  catId: CatId;
+  color: 'w' | 'b';
+  result: 'w' | 'l' | 'd';
+  why: string;
+  moves: string[]; // UCI
+  date: number; // ms since 1970
+  /** Filled in once the game review has run. */
+  accuracy?: { w: number; b: number };
+  counts?: { mine: Record<string, number>; theirs: Record<string, number> };
+}
+
+const HISTORY_KEY = 'catchess.history.v1';
+const HISTORY_MAX = 200;
+
+export function gameHistory(): GameRecord[] {
+  try {
+    const h = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]');
+    return Array.isArray(h) ? h : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(h: GameRecord[]) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(h.slice(0, HISTORY_MAX)));
+  } catch {
+    /* storage full or unavailable */
+  }
+}
+
+/** Adds a finished game (newest first) and returns its id. */
+export function addGame(g: Omit<GameRecord, 'id' | 'date'>): string {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  saveHistory([{ ...g, id, date: Date.now() }, ...gameHistory()]);
+  return id;
+}
+
+export function updateGame(id: string, patch: Partial<GameRecord>) {
+  saveHistory(gameHistory().map((g) => (g.id === id ? { ...g, ...patch } : g)));
+}
+
+export function gameById(id: string): GameRecord | undefined {
+  return gameHistory().find((g) => g.id === id);
 }

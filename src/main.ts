@@ -6,8 +6,36 @@ import { play as sound } from './sound';
 import { applyBoardTheme, pieceUrl } from './settings';
 import { openSettings } from './settingsPanel';
 import { getEngine, loadMaia } from './engine/browser';
+import { ICONS } from './icons';
+import { CLASS_INFO, CLASS_ORDER } from './review';
 
+// The page: a sidebar (a tab bar on phones) and the current screen beside it.
+document.getElementById('app')!.outerHTML = `
+  <div class="shell">
+    <nav class="sidebar">
+      <a class="brand" href="#">${ICONS.logo}<span>Cat Chess</span></a>
+      <a class="nav-item" data-route="" href="#">${ICONS.play}<span>Play</span></a>
+      <a class="nav-item" data-route="history" href="#history">${ICONS.history}<span>History</span></a>
+      <a class="nav-item" data-route="stats" href="#stats">${ICONS.stats}<span>Stats</span></a>
+      <button class="nav-item settings-btn">${ICONS.settings}<span>Settings</span></button>
+      <div class="nav-foot"></div>
+    </nav>
+    <main id="app"></main>
+  </div>`;
 const app = document.getElementById('app')!;
+document.querySelector('.settings-btn')!.addEventListener('click', () => openSettings());
+window.addEventListener('catchess:progress', () => updateNav());
+
+/** Highlights the sidebar item for the current page and shows the player's stars and streak under it. */
+function updateNav() {
+  const h = location.hash.slice(1);
+  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : '';
+  document.querySelectorAll<HTMLElement>('.nav-item[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === section));
+  const s = progress.streak();
+  document.querySelector('.nav-foot')!.innerHTML =
+    `<div class="nf">${ICONS.star}<b>${progress.totalStars()}</b><small>/ ${LADDER.length * 3}</small></div>` +
+    `<div class="nf fire">${ICONS.fire}<b>${s.streak}</b><small>streak</small></div>`;
+}
 applyBoardTheme();
 let current: GameScreen | null = null;
 
@@ -19,7 +47,15 @@ function navigate(hash: string) {
 }
 
 function route() {
+  updateNav();
   const h = location.hash.slice(1);
+  if (h === 'history') return renderHistory();
+  if (h === 'stats') return renderStats();
+  if (h.startsWith('replay-')) {
+    const g = progress.gameById(h.slice(7));
+    if (g) return openReplay(g);
+    return navigate('history');
+  }
   if (h === 'play') {
     if (current) return;
     const g = progress.loadGame();
@@ -33,6 +69,7 @@ window.addEventListener('hashchange', route);
 
 const home = () => navigate('');
 const playCat = (id: CatId) => navigate(id);
+const history = () => navigate('history');
 
 function show(el: HTMLElement) {
   current?.destroy();
@@ -194,10 +231,101 @@ function renderPregame(id: CatId) {
 }
 
 function startGame(id: CatId, color: 'w' | 'b', moves: string[] = []) {
-  const g = new GameScreen(id, color, { home, playCat }, moves);
+  const g = new GameScreen(id, color, { home, playCat, history }, moves);
   show(g.el);
   current = g;
   if (location.hash !== '#play') location.hash = 'play';
+}
+
+function openReplay(rec: progress.GameRecord) {
+  const g = new GameScreen(rec.catId, rec.color, { home, playCat, history }, rec.moves, rec);
+  show(g.el);
+  current = g;
+}
+
+// ---------- history ----------
+
+const RESULT_TEXT = { w: 'Won', l: 'Lost', d: 'Draw' } as const;
+
+function renderHistory() {
+  const el = document.createElement('div');
+  el.className = 'screen page';
+  const games = progress.gameHistory();
+  const fmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const rows = games
+    .map((g) => {
+      const c = catById(g.catId);
+      const acc = g.accuracy ? g.accuracy[g.color].toFixed(1) : '–';
+      const n = Math.ceil(g.moves.length / 2);
+      const badges = g.counts
+        ? (['brilliant', 'great', 'mistake', 'blunder'] as const)
+            .filter((k) => g.counts!.mine[k])
+            .map((k) => `<span class="hb"><span class="cls-icon ${k}">${CLASS_INFO[k].symbol}</span>${g.counts!.mine[k]}</span>`)
+            .join('')
+        : '';
+      return `<a class="hrow ${g.result}" href="#replay-${g.id}">
+        <img class="hav" src="${c.avatar}" alt="">
+        <div class="hmain"><div class="htop"><b>${c.name}</b> <span class="elo">${c.elo}</span></div>
+          <div class="hsub">${fmt.format(g.date)} · ${g.color === 'w' ? 'White' : 'Black'} · ${n} moves · ${g.why}</div></div>
+        <div class="hbadges">${badges}</div>
+        <div class="hacc"><b>${acc}</b><small>accuracy</small></div>
+        <div class="hres ${g.result}">${RESULT_TEXT[g.result]}</div>
+      </a>`;
+    })
+    .join('');
+  el.innerHTML = `
+    <h1 class="page-title">${ICONS.history}Game history</h1>
+    <p class="page-sub">Every finished game. Open one to see each move rated, from brilliant to blunder.</p>
+    <div class="hlist">${rows || `<div class="empty-card">${ICONS.paw}<div>No games yet. <a href="#">Pick a cat</a> and play one.</div></div>`}</div>`;
+  show(el);
+}
+
+// ---------- stats ----------
+
+function renderStats() {
+  const el = document.createElement('div');
+  el.className = 'screen page';
+  const games = progress.gameHistory();
+  const reviewed = games.filter((g) => g.accuracy);
+  const avgAcc = reviewed.length ? reviewed.reduce((s, g) => s + g.accuracy![g.color], 0) / reviewed.length : null;
+  const best = reviewed.length ? Math.max(...reviewed.map((g) => g.accuracy![g.color])) : null;
+  const totals: Record<string, number> = {};
+  for (const g of reviewed) for (const k of CLASS_ORDER) totals[k] = (totals[k] ?? 0) + (g.counts?.mine[k] ?? 0);
+  const wins = LADDER.reduce((s, id) => s + progress.record(id).w, 0);
+  const played = LADDER.reduce((s, id) => s + progress.record(id).w + progress.record(id).l + progress.record(id).d, 0);
+  const st = progress.streak();
+  const tile = (icon: string, value: string, label: string, cls = '') =>
+    `<div class="tile ${cls}">${icon}<div><b>${value}</b><small>${label}</small></div></div>`;
+  const perCat = LADDER.map((id) => {
+    const c = catById(id);
+    const r = progress.record(id);
+    const n = r.w + r.l + r.d;
+    const locked = !progress.isUnlocked(id);
+    const stars = progress.STARS.map((s) => `<b class="${progress.stars(id).includes(s.id) ? 'on' : ''}" title="${s.label}">★</b>`).join('');
+    return `<div class="crow ${locked ? 'locked' : ''}">
+      <img class="hav" src="${c.avatar}" alt="">
+      <div class="hmain"><div class="htop"><b>${locked ? '???' : c.name}</b> <span class="elo">${locked ? '????' : c.elo}</span></div>
+        <div class="wl"><i class="w" style="flex:${r.w}"></i><i class="d" style="flex:${r.d}"></i><i class="l" style="flex:${r.l}"></i>${n ? '' : '<i class="none"></i>'}</div></div>
+      <div class="crec">${r.w}W ${r.l}L ${r.d}D</div>
+      <span class="mini-stars">${stars}</span>
+    </div>`;
+  }).join('');
+  const kinds = CLASS_ORDER.map(
+    (k) => `<div class="kind"><span class="cls-icon ${k}">${CLASS_INFO[k].symbol}</span><b>${totals[k] ?? 0}</b><small>${CLASS_INFO[k].label}</small></div>`,
+  ).join('');
+  el.innerHTML = `
+    <h1 class="page-title">${ICONS.stats}Stats</h1>
+    <div class="tiles">
+      ${tile(ICONS.trophy, `${wins}`, `wins of ${played} games`, 'gold')}
+      ${tile(ICONS.star, `${progress.totalStars()} / ${LADDER.length * 3}`, 'stars', 'gold')}
+      ${tile(ICONS.fire, `${st.streak}`, `win streak · best ${st.best}`, 'fire')}
+      ${tile(ICONS.target, avgAcc === null ? '–' : avgAcc.toFixed(1), `average accuracy${best === null ? '' : ` · best ${best.toFixed(1)}`}`, 'green')}
+    </div>
+    <h2 class="sec">Against each cat</h2>
+    <div class="clist">${perCat}</div>
+    <h2 class="sec">Your moves <small>over ${reviewed.length} reviewed game${reviewed.length === 1 ? '' : 's'}</small></h2>
+    <div class="kinds">${kinds}</div>`;
+  show(el);
 }
 
 // ---------- the Hydra's entrance ----------

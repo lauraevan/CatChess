@@ -14,6 +14,7 @@ import { CLASS_INFO, CLASS_ORDER, countClasses, reviewGame, type Review } from '
 export interface GameHandlers {
   home(): void;
   playCat(id: CatId): void;
+  history(): void;
 }
 
 const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -42,6 +43,7 @@ export class GameScreen {
   private resignArmed = false;
   private review: Review | null = null;
   private reviewProgress = 0; // 0-1 while the review runs
+  private historyId: string | null = null; // this game's entry on the History page
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   private unsubscribe: () => void = () => {};
 
@@ -52,6 +54,8 @@ export class GameScreen {
     color: Color,
     private handlers: GameHandlers,
     resumeMoves: string[] = [],
+    /** A finished game to look back at, from the History page. */
+    private replay: progress.GameRecord | null = null,
   ) {
     this.cat = catById(catId);
     this.player = color;
@@ -77,6 +81,18 @@ export class GameScreen {
       this.board.refreshPieceImages();
       this.renderBars();
     });
+    if (replay) {
+      this.over = true;
+      this.historyId = replay.id;
+      this.refresh(false);
+      this.$('.actions').innerHTML = `<button class="ghost back-history">‹ History</button><button class="primary rematch2">Play ${this.cat.name}</button>`;
+      this.$('.back-history').addEventListener('click', () => this.handlers.history());
+      this.$('.rematch2').addEventListener('click', () => this.handlers.playCat(this.cat.id));
+      const res = replay.result === 'w' ? 'You won' : replay.result === 'l' ? `${this.cat.name} won` : 'Draw';
+      this.say({ text: `${res} ${replay.why}. Reviewing the moves…` }, 'start');
+      void this.runReview().then(() => this.say({ text: `${res} ${replay.why}. Click a move to see how it was rated.` }, 'start'));
+      return;
+    }
     this.refresh(false);
     void getEngine().newGame();
     if (resumeMoves.length) this.say({ text: '...where were we?' }, 'start');
@@ -520,6 +536,13 @@ export class GameScreen {
     const plies = this.chess.history().length;
     const playerMoves = this.player === 'w' ? Math.ceil(plies / 2) : Math.floor(plies / 2);
     const outcome = progress.recordResult(this.cat.id, result, this.player, playerMoves);
+    this.historyId = progress.addGame({
+      catId: this.cat.id,
+      color: this.player,
+      result,
+      why,
+      moves: this.chess.history({ verbose: true }).map((m) => m.lan),
+    });
     if (result === 'w') confetti(this.cat.id === 'hydra' ? 220 : 120);
     sound(result === 'w' ? 'win' : result === 'l' ? 'lose' : 'move');
     const lines = this.cat.lines[ev].map(toLine);
@@ -544,6 +567,13 @@ export class GameScreen {
     });
     if (!r || token !== this.token) return;
     this.review = r;
+    if (this.historyId) {
+      const them = this.player === 'w' ? 'b' : 'w';
+      progress.updateGame(this.historyId, {
+        accuracy: r.accuracy,
+        counts: { mine: countClasses(r, this.player), theirs: countClasses(r, them) },
+      });
+    }
     this.renderReviewBox();
     this.refresh(false);
   }
