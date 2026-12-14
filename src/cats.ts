@@ -57,7 +57,7 @@ export const CATS: Cat[] = [
     avatar: p('nora'),
     tagline: 'Chaotic. Excited. Has never once thought before moving.',
     bio: 'Nora learned chess yesterday by knocking the pieces off the table. She thinks the horsey is the best piece because it jumps.',
-    style: { kind: 'maia', elo: 730, temperature: 1 },
+    style: { kind: 'maia', elo: 730, temperature: 1, slip: 0.12 },
     backup: { kind: 'beginner', grab: 0.85, look: 0.45, mateSeen: 0.6, noise: 55 },
     think: [1600, 4200],
     lines: {

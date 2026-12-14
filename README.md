@@ -50,7 +50,7 @@ was measured against real chess.com players:
 
 | Cat | Rating | Maia setting | Measured | 68% range | Games |
 |-----|-------:|-------------:|---------:|----------:|------:|
-| Nora  | 300  | 730  | 329  | 296–360   | 150 |
+| Nora  | 300  | 730 + 12% slips | 114 | 66–150 | 60 |
 | Lance | 550  | 1000 | 543  | 501–586   | 150 |
 | Sonny | 800  | 1270 | 769  | 722–813   | 150 |
 | Eric  | 1039 | 1595 | 1047 | 1000–1098 | 400 |
@@ -59,6 +59,11 @@ was measured against real chess.com players:
 The higher the rating, the wider the range, because the human curve flattens: a 1300 and a 1500
 lose almost the same amount per move. The cats also match the humans on things they weren't tuned
 for: how often they blunder, make mistakes and punish an opponent's blunder.
+
+Nora is the exception, on purpose. At Maia 730 alone she measured 329, a real 300-rated person, and
+that felt far stronger than chess.com's 300 bot, which is what players compare her with (chess.com's
+bots play well below people of the same rating). So 12% of her moves are bot-style slips that drop
+material (`slip` in `src/engine/brain.ts`), which puts her at about a real 100–150.
 
 To rerun: `python3 scripts/elo/crawl.py 250`, `npx tsx scripts/elo/analyze.ts data/human-<r>.pgn 10 4`
 for each human file (into one `.jsonl`), `npx tsx scripts/elo/selfplay.ts <cat> 150 out.pgn` and the
