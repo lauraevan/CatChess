@@ -10,7 +10,7 @@ Play chess against my cats. Climb the ladder, one cat at a time, until the final
 | 2 | **Lance** | 550 | Calm, smug, and confidently wrong. Every blunder was intentional. |
 | 3 | **Sonny** | 800 | Half asleep, until you hang a piece. |
 | 4 | **Eric** | 1039 | Twenty pounds of cat. Sits on the position until it gives up. |
-| 👑 | **The Hydra** | 1320 | Nora, Lance and Eric as one ancient, very wise, three-headed creature. |
+| 👑 | **The Hydra** | 1600 | Nora, Lance and Eric as one ancient, very wise, three-headed creature. |
 | 🤖 | **Robo Cat** | any | Practice opponent with a strength slider (0 to MAX). Below 1500 it plays human-style moves using the ladder's calibrated settings; from 1500 it is Stockfish limited by `UCI_Elo`, thinking 1.2–3.2 s a move so it plays up to its number; MAX is full-strength Stockfish at 4 s a move. No stars or streaks. |
 
 Beat a cat to unlock the next one. Beating Eric wakes the Hydra.
@@ -59,7 +59,8 @@ was measured against real chess.com players:
 | Lance | 550  | 1000 | 543  | 501–586   | 150 |
 | Sonny | 800  | 1270 | 769  | 722–813   | 150 |
 | Eric  | 1039 | 1595 | 1047 | 1000–1098 | 400 |
-| Hydra | 1320 | 1830 | 1328 | 1225–1423 | 150 |
+| Hydra (old) | 1320 | 1830 | 1328 | 1225–1423 | 150 |
+| Hydra (buffed) | 1600 | 2065 | not yet measured: setting extended along the curve above | | |
 
 The higher the rating, the wider the range, because the human curve flattens: a 1300 and a 1500
 lose almost the same amount per move. The cats also match the humans on things they weren't tuned

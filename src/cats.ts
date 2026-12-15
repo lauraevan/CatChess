@@ -233,13 +233,13 @@ export const CATS: Cat[] = [
   {
     id: 'hydra',
     name: 'The Hydra',
-    elo: 1320,
+    elo: 1600,
     photo: p('hydra'),
     avatar: p('hydra-avatar'),
     tagline: 'Three heads. One mind. It has already seen this game.',
     bio: 'Nora, Lance and Eric, joined into one ancient creature. The Hydra has watched ten thousand games from the windowsill. It has stopped being surprised.',
-    style: { kind: 'maia', elo: 1830, temperature: 1 },
-    backup: { kind: 'attention', depth: 7, notice: 0.77, noticeSalient: 0.96, temperature: 55 },
+    style: { kind: 'maia', elo: 2065, temperature: 1 },
+    backup: { kind: 'attention', depth: 8, notice: 0.77, noticeSalient: 0.96, temperature: 55 },
     fur: ['#c48a52', '#6f5a44', '#8e6b4a'],
     think: [3500, 9000],
     lines: {

@@ -47,6 +47,10 @@ export class GameScreen {
   private resignArmed = false;
   private review: Review | null = null;
   private reviewProgress = 0; // 0-1 while the review runs
+  /** Game Review mode: the side panel shows the coach walking through the game. */
+  private reviewMode = false;
+  /** Trying again to find a better move at one point of the game. */
+  private retry: { ply: number; chess: Chess; tries: number } | null = null;
   private historyId: string | null = null; // this game's entry on the History page
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   private unsubscribe: () => void = () => {};
@@ -68,7 +72,7 @@ export class GameScreen {
     this.el.innerHTML = this.template();
     this.board = new Board(this.$('.board-wrap'), {
       destinations: (from) => this.destinations(from),
-      isPromotion: (from, to) => this.chess.moves({ square: from as never, verbose: true }).some((m) => m.to === to && !!m.promotion),
+      isPromotion: (from, to) => (this.retry?.chess ?? this.chess).moves({ square: from as never, verbose: true }).some((m) => m.to === to && !!m.promotion),
       onMove: (from, to, promo) => this.playerMove(from, to, promo),
     });
     this.board.setOrientation(color);
@@ -95,7 +99,10 @@ export class GameScreen {
       this.$('.rematch2').addEventListener('click', () => this.handlers.rematch(this.cat.id));
       const res = replay.result === 'w' ? 'You won' : replay.result === 'l' ? `${this.cat.name} won` : 'Draw';
       this.say({ text: `${res} ${replay.why}. Reviewing the moves…` }, 'start');
-      void this.runReview().then(() => this.say({ text: `${res} ${replay.why}. Click a move to see how it was rated.` }, 'start'));
+      void this.runReview().then(() => {
+        this.say({ text: `${res} ${replay.why}.` }, 'start');
+        this.enterReview();
+      });
       return;
     }
     this.refresh(false);
@@ -158,6 +165,7 @@ export class GameScreen {
             </div>
             <button class="ghost cb-hint" title="Ask the coach for a hint (H)">${ICONS.bulb}Hint<small class="cb-left"></small></button>
           </div>
+          <div class="review-panel" hidden></div>
           <div class="moves-panel">
             <div class="coach" hidden></div>
             <div class="moves"></div>
@@ -198,6 +206,7 @@ export class GameScreen {
   // ---------- turns ----------
 
   private destinations(from: Square): Square[] {
+    if (this.retry) return this.retry.chess.moves({ square: from as never, verbose: true }).map((m) => m.to);
     if (this.over || this.viewPly !== null || this.chess.turn() !== this.player) return [];
     return this.chess.moves({ square: from as never, verbose: true }).map((m) => m.to);
   }
@@ -214,6 +223,7 @@ export class GameScreen {
   }
 
   private playerMove(from: Square, to: Square, promotion?: 'q' | 'r' | 'b' | 'n') {
+    if (this.retry) return void this.retryMove(from, to, promotion);
     if (this.chess.turn() !== this.player || this.over) return;
     let mv: Move;
     try {
@@ -520,6 +530,11 @@ export class GameScreen {
   /** After the game: the shown move's rating on the board and in a line above the moves. */
   private renderReviewMarks(ply: number) {
     this.renderEvalBar(ply);
+    if (this.reviewMode) {
+      this.$('.coach').hidden = true;
+      this.renderReviewPanel(ply);
+      if (this.retry) return;
+    }
     const coach = this.$('.coach');
     const rm = this.review && ply > 0 ? this.review.moves[ply - 1] : null;
     if (!rm) {
@@ -543,6 +558,7 @@ export class GameScreen {
       miss: 'a miss: it let the chance slip',
       blunder: 'a blunder',
     }[rm.cls];
+    if (this.reviewMode) return;
     coach.hidden = false;
     coach.className = `coach ${rm.cls}`;
     coach.innerHTML = `<span class="cls-icon ${rm.cls}">${info.symbol}</span><span>${who}<b>${rm.san}</b> is ${what}.${showBest ? ` Best was <b>${rm.bestSan}</b>.` : ''}</span>`;
@@ -602,6 +618,7 @@ export class GameScreen {
   // ---------- history navigation ----------
 
   private goto(ply: number) {
+    this.retry = null;
     const n = this.chess.history().length;
     ply = Math.max(0, Math.min(n, ply));
     this.viewPly = ply === n ? null : ply;
@@ -784,8 +801,233 @@ export class GameScreen {
     box.innerHTML = `
       <div class="rv-acc"><div><b>${r.accuracy[me].toFixed(1)}</b><small>Your accuracy</small></div><div><b>${r.accuracy[them].toFixed(1)}</b><small>${this.cat.name}</small></div></div>
       <div class="rv-table"><div class="rv-row rv-head"><span>You</span><span></span><span>${this.cat.name}</span></div>${rows}</div>`;
-    const btn = this.el.querySelector<HTMLButtonElement>('.review');
-    if (btn) btn.disabled = false;
+    this.el.querySelectorAll<HTMLButtonElement>('.review, .review2').forEach((b) => (b.disabled = false));
+  }
+
+  // ---------- Game Review ----------
+
+  /** Opens the review: a coach walking through the game, a graph, key moments and retries. */
+  private enterReview() {
+    if (!this.review) return;
+    this.reviewMode = true;
+    this.el.classList.add('reviewing');
+    this.$('.catcard').hidden = true;
+    this.$('.coachbar').hidden = true;
+    const panel = this.$('.review-panel');
+    panel.hidden = false;
+    const r = this.review;
+    const me = this.player;
+    const them = me === 'w' ? 'b' : 'w';
+    const coach = catById(this.coach.who);
+    const rating = gameRating(r, me);
+    const mine = countClasses(r, me);
+    const theirs = countClasses(r, them);
+    const rows = CLASS_ORDER.filter((c) => mine[c] || theirs[c])
+      .map((c) => `<div class="rv-row"><span class="rv-n">${mine[c] || ''}</span><span class="rv-cls"><span class="cls-icon ${c}">${CLASS_INFO[c].symbol}</span>${CLASS_INFO[c].label}</span><span class="rv-n">${theirs[c] || ''}</span></div>`)
+      .join('');
+    panel.innerHTML = `
+      <div class="rp-head">${ICONS.star}<b>Game Review</b><button class="rp-close" title="Close the review">×</button></div>
+      <div class="rp-coach ${this.coach.who}">
+        <img src="${coach.avatar}" alt="">
+        <div class="rp-say"><div class="rp-cls"></div><div class="rp-text"></div></div>
+      </div>
+      <div class="rp-retry" hidden></div>
+      <div class="rp-graph" title="Click to jump to a move"></div>
+      <div class="rp-keys">
+        <button class="ghost rp-prev" title="Previous key moment">‹ Key moment</button>
+        <button class="primary rp-try" hidden>Retry</button>
+        <button class="ghost rp-next" title="Next key moment">Key moment ›</button>
+      </div>
+      <details class="rp-sum">
+        <summary>
+          <span><b>${r.accuracy[me].toFixed(1)}</b><small>Your accuracy</small></span>
+          <span><b>${r.accuracy[them].toFixed(1)}</b><small>${this.cat.name}</small></span>
+          ${rating ? `<span title="A rough guess from your accuracy in this one game"><b>~${rating}</b><small>Game rating</small></span>` : ''}
+        </summary>
+        <div class="rv-table"><div class="rv-row rv-head"><span>You</span><span></span><span>${this.cat.name}</span></div>${rows}</div>
+      </details>`;
+    this.drawGraph();
+    panel.querySelector('.rp-close')!.addEventListener('click', () => this.exitReview());
+    panel.querySelector('.rp-prev')!.addEventListener('click', () => this.jumpKey(-1));
+    panel.querySelector('.rp-next')!.addEventListener('click', () => this.jumpKey(1));
+    panel.querySelector('.rp-try')!.addEventListener('click', () => this.startRetry());
+    panel.querySelector('.rp-graph')!.addEventListener('click', (e) => {
+      const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const n = this.chess.history().length;
+      this.goto(Math.round(((e as MouseEvent).clientX - box.left) / box.width * n));
+    });
+    this.goto(0);
+  }
+
+  private exitReview() {
+    this.reviewMode = false;
+    this.retry = null;
+    this.el.classList.remove('reviewing');
+    this.$('.review-panel').hidden = true;
+    this.$('.catcard').hidden = false;
+    this.$('.coachbar').hidden = !!this.replay;
+    this.goto(this.chess.history().length);
+  }
+
+  /** Moves worth stopping at: your slips and the cat's, and your best finds. */
+  private keyPlies(): number[] {
+    const r = this.review;
+    if (!r) return [];
+    return r.moves
+      .filter((m) => (m.color === this.player ? ['brilliant', 'great', 'inaccuracy', 'mistake', 'miss', 'blunder'] : ['mistake', 'blunder', 'brilliant']).includes(m.cls))
+      .map((m) => m.ply);
+  }
+
+  private jumpKey(dir: 1 | -1) {
+    const cur = this.viewPly ?? this.chess.history().length;
+    const keys = this.keyPlies();
+    const to = dir > 0 ? keys.find((k) => k > cur) : [...keys].reverse().find((k) => k < cur);
+    if (to !== undefined) this.goto(to);
+  }
+
+  /** The evaluation over the whole game, as a white/black area, with dots on key moments. */
+  private drawGraph() {
+    const r = this.review!;
+    const n = r.evals.length - 1;
+    if (n < 1) return;
+    const W = 300, H = 64;
+    const y = (cp: number) => {
+      const mate = Math.abs(cp) > MATE_SCORE / 2;
+      const w = mate ? (cp > 0 ? 100 : 0) : winPct(cp);
+      return H - (w / 100) * H;
+    };
+    const x = (i: number) => (i / n) * W;
+    const pts = r.evals.map((e, i) => `${x(i).toFixed(1)},${y(e).toFixed(1)}`).join(' ');
+    const dots = r.moves
+      .filter((m) => ['brilliant', 'great', 'mistake', 'miss', 'blunder'].includes(m.cls))
+      .map((m) => `<circle class="gd ${m.cls}" cx="${x(m.ply).toFixed(1)}" cy="${y(r.evals[m.ply]).toFixed(1)}" r="3.4"/>`)
+      .join('');
+    this.$('.rp-graph').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <rect width="${W}" height="${H}" fill="#2a2724"/>
+      <polygon points="0,${H} ${pts} ${W},${H}" fill="#e9e6df"/>
+      <line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" class="mid"/>
+      <line class="cur" x1="0" x2="0" y1="0" y2="${H}"/>${dots}</svg>`;
+  }
+
+  /** What the coach says about the move on the board, and the graph marker. */
+  private renderReviewPanel(ply: number) {
+    const r = this.review;
+    if (!r) return;
+    const n = this.chess.history().length;
+    const line = this.el.querySelector<SVGLineElement>('.rp-graph .cur');
+    if (line) {
+      const xx = ((ply / Math.max(1, n)) * 300).toFixed(1);
+      line.setAttribute('x1', xx);
+      line.setAttribute('x2', xx);
+    }
+    const cls = this.$('.rp-cls');
+    const text = this.$('.rp-text');
+    const tryBtn = this.$<HTMLButtonElement>('.rp-try');
+    this.$('.rp-retry').hidden = !this.retry;
+    if (this.retry) return;
+    const rm = ply > 0 ? r.moves[ply - 1] : null;
+    const me = this.player;
+    if (!rm) {
+      cls.innerHTML = '';
+      const acc = r.accuracy[me];
+      const keys = this.keyPlies().filter((k) => r.moves[k - 1].color === me && ['mistake', 'miss', 'blunder'].includes(r.moves[k - 1].cls)).length;
+      text.textContent =
+        `You played with ${acc.toFixed(0)}% accuracy (${acc >= 90 ? 'excellent' : acc >= 75 ? 'good' : acc >= 55 ? 'some rough patches' : 'a tough one'})` +
+        (keys ? ` and had ${keys} big slip${keys > 1 ? 's' : ''} we can look at.` : ' and had no big slips.') +
+        ' Press Key moment to jump to the important parts, or use the arrows to go move by move.';
+      tryBtn.hidden = true;
+      return;
+    }
+    const info = CLASS_INFO[rm.cls];
+    const mine = rm.color === me;
+    const who = mine ? 'Your' : `${this.cat.name}’s`;
+    const verdict = { brilliant: 'brilliant', great: 'a great move', best: 'best', excellent: 'excellent', good: 'good', inaccuracy: 'an inaccuracy', mistake: 'a mistake', miss: 'a miss', blunder: 'a blunder' }[rm.cls];
+    cls.innerHTML = `<span class="cls-icon ${rm.cls}">${info.symbol}</span><b>${rm.san}</b> is ${verdict}`;
+    const before = r.evals[ply - 1];
+    const after = r.evals[ply];
+    const fmt = (cp: number) => (Math.abs(cp) > MATE_SCORE / 2 ? (cp > 0 ? 'White mates' : 'Black mates') : `${cp >= 0 ? '+' : ''}${(cp / 100).toFixed(1)}`);
+    const next = r.moves[ply];
+    const reply = next ? (next.bestSan ?? next.san) : null;
+    const said: Record<string, string> = {
+      brilliant: `${who} ${rm.san} is a sacrifice that works! Giving up material for a winning position.`,
+      great: `${rm.san} was the only good move here. Well found.`,
+      best: `${rm.san} is exactly what the engine would play.`,
+      excellent: `${rm.san} is nearly perfect.`,
+      good: `${rm.san} is fine.${rm.bestSan ? ` ${rm.bestSan} was a little better.` : ''}`,
+      inaccuracy: `${rm.san} is a bit loose.${rm.bestSan ? ` ${rm.bestSan} was better.` : ''}`,
+      mistake: `${rm.san} gives away part of the advantage.${rm.bestSan ? ` ${rm.bestSan} was the move.` : ''}${reply && mine ? ` Now ${this.cat.name} can play ${reply}.` : ''}`,
+      miss: `${rm.san} misses the chance the last move gave.${rm.bestSan ? ` ${rm.bestSan} would have punished it.` : ''}`,
+      blunder: `${rm.san} is a big slip.${rm.bestSan ? ` ${rm.bestSan} was needed.` : ''}${reply ? ` ${mine ? this.cat.name : 'You'} can answer with ${reply}.` : ''}`,
+    };
+    const last = ply === n && this.chess.isCheckmate() ? ' Checkmate!' : '';
+    text.textContent = `${said[rm.cls]}${last} (${fmt(before)} → ${fmt(after)})`;
+    tryBtn.hidden = !(mine && rm.bestSan && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(rm.cls));
+  }
+
+  /** Go back to before a slip and let the player look for a better move. */
+  private startRetry() {
+    const ply = this.viewPly ?? this.chess.history().length;
+    const rm = this.review?.moves[ply - 1];
+    if (!rm || rm.color !== this.player) return;
+    this.goto(ply - 1);
+    const c = this.shownChess();
+    this.retry = { ply, chess: c, tries: 0 };
+    this.board.setReviewMarks(null, null);
+    this.board.setInteractive(this.player);
+    this.$('.rp-cls').innerHTML = `<span class="cls-icon ${rm.cls}">${CLASS_INFO[rm.cls].symbol}</span>Your turn again`;
+    this.$('.rp-text').textContent = `You played ${rm.san} here. Look for checks, captures and threats, then make a better move on the board.`;
+    const box = this.$('.rp-retry');
+    box.hidden = false;
+    box.className = 'rp-retry';
+    box.innerHTML = `<b>Retry:</b> find a better move than ${rm.san}. <button class="ghost rp-show">Show me</button> <button class="ghost rp-skip">Back</button>`;
+    box.querySelector('.rp-show')!.addEventListener('click', () => this.goto(ply));
+    box.querySelector('.rp-skip')!.addEventListener('click', () => this.goto(ply));
+    this.$('.rp-try').hidden = true;
+  }
+
+  private async retryMove(from: Square, to: Square, promotion?: 'q' | 'r' | 'b' | 'n') {
+    const rt = this.retry;
+    if (!rt) return;
+    const rm = this.review!.moves[rt.ply - 1];
+    const fen = rt.chess.fen();
+    const trial = new Chess(fen);
+    let mv: Move;
+    try {
+      mv = trial.move({ from, to, promotion: promotion ?? 'q' });
+    } catch {
+      sound('illegal');
+      return;
+    }
+    this.board.setPosition(trial.fen(), { lastMove: [mv.from, mv.to] });
+    this.board.setInteractive(null);
+    sound(mv.captured ? 'capture' : 'move');
+    const box = this.$('.rp-retry');
+    let good = mv.san === rm.bestSan || trial.isCheckmate();
+    if (!good) {
+      box.innerHTML = '<b>Checking…</b>';
+      const [cand] = await getEngine().analyse(trial.fen(), 1, 10);
+      if (this.retry !== rt) return;
+      const bestForMe = this.review!.evals[rt.ply - 1] * (this.player === 'w' ? 1 : -1);
+      const mine = cand ? -cand.score : 0;
+      good = winPct(bestForMe) - winPct(mine) < 5;
+    }
+    rt.tries++;
+    if (good) {
+      sound('win');
+      box.className = 'rp-retry good';
+      box.innerHTML = `<b>${mv.san} — well found!</b> ${mv.san === rm.bestSan ? 'That is the best move.' : `That works too. The engine liked ${rm.bestSan}.`} <button class="ghost rp-skip">Continue</button>`;
+      box.querySelector('.rp-skip')!.addEventListener('click', () => this.goto(rt.ply));
+      return;
+    }
+    sound('illegal');
+    box.className = 'rp-retry bad';
+    box.innerHTML = `<b>${mv.san} is not it.</b> ${rt.tries >= 2 ? 'Want the answer?' : 'Try again.'} <button class="ghost rp-show">Show me</button>`;
+    box.querySelector('.rp-show')!.addEventListener('click', () => this.goto(rt.ply));
+    setTimeout(() => {
+      if (this.retry !== rt) return;
+      this.board.setPosition(fen);
+      this.board.setInteractive(this.player);
+    }, 700);
   }
 
   private showResult(result: 'w' | 'l' | 'd', why: string, outcome: progress.Outcome) {
@@ -854,8 +1096,7 @@ export class GameScreen {
     root.querySelector('.x')!.addEventListener('click', close);
     root.querySelector('.review')!.addEventListener('click', () => {
       close();
-      // Start at your first move, with its rating on the board.
-      this.goto(this.player === 'w' ? 1 : Math.min(2, this.chess.history().length));
+      this.enterReview();
     });
     this.renderReviewBox();
     root.querySelector('.rematch')!.addEventListener('click', () => this.handlers.rematch(c.id));
@@ -864,7 +1105,8 @@ export class GameScreen {
     root.querySelector('.next')?.addEventListener('click', () => this.handlers.playCat(target!.id));
     // After closing, the side panel offers the same choices.
     const acts = this.$('.actions');
-    acts.innerHTML = `<button class="primary rematch2">Rematch</button><button class="ghost home2">New Cat</button>`;
+    acts.innerHTML = `<button class="ghost review2" ${this.review ? '' : 'disabled'}>${ICONS.star}Review</button><button class="primary rematch2">Rematch</button><button class="ghost home2">New Cat</button>`;
+    acts.querySelector('.review2')!.addEventListener('click', () => this.enterReview());
     acts.querySelector('.rematch2')!.addEventListener('click', () => this.handlers.rematch(c.id));
     acts.querySelector('.home2')!.addEventListener('click', () => this.handlers.home());
   }
@@ -888,3 +1130,19 @@ function escapeText(s: string) {
 }
 
 const PIECE_NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+
+/** A rough playing strength from one game's accuracy (needs at least 10 of your moves). */
+function gameRating(r: Review, me: 'w' | 'b'): number | null {
+  if (r.moves.filter((m) => m.color === me).length < 10) return null;
+  const pts: [number, number][] = [[30, 100], [40, 150], [50, 300], [60, 500], [70, 800], [75, 1000], [80, 1300], [85, 1600], [90, 2000], [95, 2500], [100, 2900]];
+  const a = r.accuracy[me];
+  if (a <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (a <= pts[i][0]) {
+      const [a0, e0] = pts[i - 1];
+      const [a1, e1] = pts[i];
+      return Math.round((e0 + ((a - a0) / (a1 - a0)) * (e1 - e0)) / 50) * 50;
+    }
+  }
+  return 2900;
+}
