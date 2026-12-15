@@ -18,7 +18,7 @@ export class UciEngine implements Analyser {
     t.onLine((line) => this.listeners.slice().forEach((l) => l(line)));
     this.ready = this.run(async () => {
       await this.until('uci', (l) => l === 'uciok');
-      this.t.send('setoption name Hash value 32');
+      this.t.send('setoption name Hash value 64');
       await this.isReady();
     });
   }

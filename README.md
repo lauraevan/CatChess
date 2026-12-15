@@ -11,7 +11,7 @@ Play chess against my cats. Climb the ladder, one cat at a time, until the final
 | 3 | **Sonny** | 800 | Half asleep, until you hang a piece. |
 | 4 | **Eric** | 1039 | Twenty pounds of cat. Sits on the position until it gives up. |
 | 👑 | **The Hydra** | 1320 | Nora, Lance and Eric as one ancient, very wise, three-headed creature. |
-| 🤖 | **Robo Cat** | any | Practice opponent with a strength slider (0 to MAX). Below 1500 it plays human-style moves using the ladder's calibrated settings; from 1500 it is Stockfish limited by `UCI_Elo`; MAX is full-strength Stockfish. No stars or streaks. |
+| 🤖 | **Robo Cat** | any | Practice opponent with a strength slider (0 to MAX). Below 1500 it plays human-style moves using the ladder's calibrated settings; from 1500 it is Stockfish limited by `UCI_Elo`, thinking 1.2–3.2 s a move so it plays up to its number; MAX is full-strength Stockfish at 4 s a move. No stars or streaks. |
 
 Beat a cat to unlock the next one. Beating Eric wakes the Hydra.
 

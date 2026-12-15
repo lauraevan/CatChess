@@ -11,7 +11,7 @@ import { openSettings } from './settingsPanel';
 import { confetti } from './confetti';
 import { ICONS } from './icons';
 import { CLASS_INFO, CLASS_ORDER, countClasses, reviewGame, type Review } from './review';
-import { CHAT_RATES, coachSettings, LINES as COACH_LINES, saveCoach, type CoachSettings } from './coach';
+import { CHAT_RATES, HINT_COUNT, SPOT_FREE_RATE, coachSettings, LINES as COACH_LINES, saveCoach, type CoachSettings } from './coach';
 
 export interface GameHandlers {
   home(): void;
@@ -374,7 +374,7 @@ export class GameScreen {
   private get lines() {
     return COACH_LINES[this.coach.personality];
   }
-  private hintsLeft = 3;
+  private hintsLeft = HINT_COUNT[coachSettings().hints];
   private coachSays(list: string[], fill: (t: string) => string = (t) => t) {
     this.coachSay(fill(pick(list).replace(/\{name\}/g, this.coachName)));
   }
@@ -419,10 +419,10 @@ export class GameScreen {
       hint.disabled = true;
       hint.title = 'Hints are turned off on the Coach page';
       left.textContent = '';
-    } else if (this.coach.hints === 'three') {
+    } else {
       left.textContent = ` ${this.hintsLeft}`;
       hint.disabled = this.hintsLeft <= 0;
-    } else left.textContent = '';
+    }
   }
 
   private coachSay(text: string) {
@@ -459,7 +459,7 @@ export class GameScreen {
       else if (loss >= 5) list = rate.inaccuracy ? L.inaccuracy : null;
       else if (Math.random() < rate.good) list = L.good;
     }
-    if (this.coach.spotFree && d.loss !== null && d.loss > 250) {
+    if (this.coach.spotFree && d.loss !== null && d.loss > 250 && Math.random() < SPOT_FREE_RATE) {
       list = L.catBlunder;
       fill = (t: string) => t.replace('{cat}', name);
     }
@@ -469,7 +469,7 @@ export class GameScreen {
   private async coachHint() {
     if (this.over) return this.coachSays(this.lines.over);
     if (this.coach.hints === 'off') return this.coachSays(this.lines.noHints);
-    if (this.coach.hints === 'three' && this.hintsLeft <= 0) return this.coachSays(this.lines.outOfHints);
+    if (this.hintsLeft <= 0) return this.coachSays(this.lines.outOfHints);
     if (this.chess.turn() !== this.player) return this.coachSay(`Wait for ${this.cat.name} to move first.`);
     const btn = this.$<HTMLButtonElement>('.cb-hint');
     btn.disabled = true;
@@ -479,19 +479,22 @@ export class GameScreen {
     const fen = this.chess.fen();
     let used = false;
     try {
-      const [best] = await getEngine().analyse(fen, 1, 12);
+      // A quick, shallow look (so not always the best move), and only the piece to move is shown.
+      const [best] = await getEngine().analyse(fen, 1, 7);
       if (token !== this.token || this.chess.history().length !== ply || !best) return;
       this.viewPly = null;
       this.refresh(false);
-      this.board.setReviewMarks([best.uci.slice(0, 2), best.uci.slice(2, 4)], null);
+      const from = best.uci.slice(0, 2);
+      this.board.setReviewMarks(null, { sq: from, cls: 'hintsq', symbol: '?' });
       used = true;
-      if (this.coach.hints === 'three') this.hintsLeft--;
-      const san = sanOf(fen, best.uci) ?? best.uci;
-      this.coachSays(this.lines.hint, (t) => t.replace('{san}', san));
-      if (this.coach.hints === 'three' && this.hintsLeft === 0) setTimeout(() => this.$('.cb-text').isConnected && this.coachSays(this.lines.outOfHints), 2600);
+      this.hintsLeft--;
+      const piece = PIECE_NAMES[this.chess.get(from as never)?.type ?? 'p'];
+      this.coachSays(this.lines.hint, (t) => t.replace('{piece}', piece).replace('{sq}', from));
+      if (this.hintsLeft === 0) setTimeout(() => this.$('.cb-text').isConnected && this.coachSays(this.lines.outOfHints), 2600);
     } finally {
       btn.disabled = false;
-      if (used || this.coach.hints !== 'unlimited') this.markHints();
+      if (used) this.markHints();
+      else if (this.hintsLeft > 0) btn.disabled = false;
     }
   }
 
@@ -883,3 +886,5 @@ function sanOf(fen: string, uci: string): string | null {
 function escapeText(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 }
+
+const PIECE_NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };

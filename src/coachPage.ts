@@ -61,10 +61,10 @@ export function renderCoachPage(): HTMLElement {
             ['chatty', 'Chatty', 'Comments on almost every move'],
           ])}
 
-          <h2>Hints</h2>
+          <h2>Hints <small>(points at the piece to move, not the exact move)</small></h2>
           ${seg<Hints>('hints', [
-            ['unlimited', 'Unlimited', 'Ask as often as you like'],
             ['three', '3 per game', 'Three hints each game'],
+            ['one', '1 per game', 'One hint each game'],
             ['off', 'Off', 'No hints at all'],
           ])}
 
@@ -104,6 +104,8 @@ export function renderCoachPage(): HTMLElement {
     const text = pick(list)
       .replace(/\{name\}/g, name())
       .replace('{san}', key === 'hint' ? 'Nf3' : key === 'good' ? 'Bc4' : 'Qh5')
+      .replace('{piece}', 'knight')
+      .replace('{sq}', 'g1')
       .replace('{cat}', 'Nora')
       .replace('{reply}', 'Nf6');
     const bubble = $('.cp-bubble');

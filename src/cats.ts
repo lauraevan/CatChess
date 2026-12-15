@@ -363,7 +363,12 @@ export const ROBO_MAX = 3200;
  * above that it is Stockfish with its built-in strength limit, and at ROBO_MAX, no limit.
  */
 export function roboStyle(elo: number): Style {
-  if (elo >= 1500) return { kind: 'elo', elo: elo >= ROBO_MAX ? ROBO_MAX : elo, movetimeMs: elo >= 2500 ? 1200 : 700 };
+  // Stockfish's UCI_Elo is calibrated at slower games than a second a move, so give it real thinking
+  // time: from 1.2 s at 1500 up to 4 s at MAX (it thinks while the cat "thinks", so this is not extra waiting).
+  if (elo >= 1500) {
+    const e = elo >= ROBO_MAX ? ROBO_MAX : elo;
+    return { kind: 'elo', elo: e, movetimeMs: e >= ROBO_MAX ? 4000 : Math.round(1200 + ((e - 1500) / (ROBO_MAX - 1500)) * 2000) };
+  }
   // rating -> [Maia setting, slip, temperature]
   const anchors: [number, number, number, number][] = [
     [0, 600, 0.55, 1.4],

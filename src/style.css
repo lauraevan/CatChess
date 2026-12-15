@@ -871,3 +871,5 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
   .cp-av { width: 120px; height: 120px; }
 }
 @media (max-width: 700px) { .coach-page { padding: 12px 12px 96px; } .cp-pers { grid-template-columns: 1fr; } }
+.move-badge.hintsq { background: #ffd54a; color: #3a2c00; box-shadow: 0 0 0 4px rgba(255,213,74,.35); }
+.cp-form h2 small { color: var(--muted); font-weight: 700; font-size: 12px; }

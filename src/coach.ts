@@ -3,7 +3,7 @@ import type { CatId } from './cats';
 
 export type Personality = 'sleepy' | 'hype' | 'strict' | 'pirate';
 export type Chattiness = 'quiet' | 'normal' | 'chatty';
-export type Hints = 'unlimited' | 'three' | 'off';
+export type Hints = 'three' | 'one' | 'off';
 
 export interface CoachSettings {
   enabled: boolean;
@@ -27,9 +27,9 @@ export const DEFAULT_COACH: CoachSettings = {
   nickname: '',
   personality: 'sleepy',
   chattiness: 'normal',
-  hints: 'unlimited',
-  explain: true,
-  spotFree: true,
+  hints: 'three',
+  explain: false,
+  spotFree: false,
 };
 
 const KEY = 'catchess.coach.v2';
@@ -40,6 +40,13 @@ export function coachSettings(): CoachSettings {
     if (raw && typeof raw === 'object') {
       const s = { ...DEFAULT_COACH, ...raw } as CoachSettings;
       if (!COACH_CATS.includes(s.who)) s.who = 'sonny';
+      // The coach was made weaker: older saves lose unlimited hints and the extras.
+      if ((raw as { v?: number }).v !== 3) {
+        s.hints = s.hints === 'off' ? 'off' : 'three';
+        s.explain = false;
+        s.spotFree = false;
+      }
+      if (!['three', 'one', 'off'].includes(s.hints)) s.hints = 'three';
       return s;
     }
   } catch {
@@ -50,9 +57,14 @@ export function coachSettings(): CoachSettings {
 }
 
 export function saveCoach(s: CoachSettings) {
-  localStorage.setItem(KEY, JSON.stringify(s));
+  localStorage.setItem(KEY, JSON.stringify({ ...s, v: 3 }));
   localStorage.setItem('catchess.coach', s.enabled ? 'on' : 'off');
 }
+
+/** Hints per game. */
+export const HINT_COUNT: Record<Hints, number> = { three: 3, one: 1, off: 0 };
+/** How often the coach points out a piece the cat left hanging (when that option is on). */
+export const SPOT_FREE_RATE = 0.5;
 
 /** How often each kind of comment is made. */
 export const CHAT_RATES: Record<Chattiness, { good: number; inaccuracy: boolean }> = {
@@ -69,7 +81,7 @@ export const PERSONALITIES: Record<Personality, { label: string; blurb: string }
 };
 
 /**
- * What the coach says. {san} = your move, {cat} = the opponent, {reply} = their best answer,
+ * What the coach says. {san} = your move, {piece}/{sq} = the piece a hint points at, {cat} = the opponent, {reply} = their best answer,
  * {name} = the coach's name. Lines with {reply} are swapped for the "plain" ones when explaining is off.
  */
 export interface CoachLines {
@@ -107,7 +119,7 @@ export const LINES: Record<Personality, CoachLines> = {
     blunderPlain: ['*wakes up* Oh no. {san} was a big mistake.', '{san}?? Check what is attacked before you move.'],
     catBlunder: ['{cat} just made a mistake. Look for something free.', 'Ooh. {cat} left something hanging. Look at every capture.', '*ears perk up* {cat} slipped. There is something good for you here.'],
     thinking: ['*stretches* ...let me look.'],
-    hint: ['Try {san}.', '*yawns* ...{san}.', 'I like {san} here.', 'Look at {san}. That is the one.'],
+    hint: ['*yawns* ...your {piece} on {sq}. Do something with it.', 'Look at your {piece}. Mm. That one.', 'I would move the {piece} on {sq}. Where to? ...you figure it out. *naps*'],
     noHints: ['Hints are off. You can do this. *goes back to sleep*'],
     outOfHints: ['That was your last hint. You are on your own now. I believe in you. Zzz.'],
     over: ['The game is over. Take a nap. You earned it.'],
@@ -126,7 +138,7 @@ export const LINES: Record<Personality, CoachLines> = {
     blunderPlain: ['NOOO! {san} was a big oops! Comebacks are the best part!'],
     catBlunder: ['WAIT! {cat} messed up! Something is FREE! Find it!', 'OMG {cat} slipped! Look for a capture!'],
     thinking: ['Ooh ooh, let me look!'],
-    hint: ['Try {san}! It\'s AMAZING!', '{san}! Trust me!', 'I\'d go {san}! You\'ve got this!'],
+    hint: ['Your {piece} on {sq} wants to PARTY! Find its move!', 'Psst! The {piece} on {sq}! You got this!', 'That {piece} on {sq} is your MVP right now!'],
     noHints: ['Hints are off, but you don\'t need them! You\'re a STAR!'],
     outOfHints: ['That was the last hint! But you\'re ready! GO GO GO!'],
     over: ['Game over! Whatever happened, I\'m SO proud of you!'],
@@ -145,7 +157,7 @@ export const LINES: Record<Personality, CoachLines> = {
     blunderPlain: ['Blunder. {san} loses material. Check what is attacked before you move.'],
     catBlunder: ['{cat} has blundered. Punish it.', 'Something is undefended. Find it.'],
     thinking: ['Analysing.'],
-    hint: ['{san}.', 'The move is {san}.', 'Play {san}. Then understand why.'],
+    hint: ['Your {piece} on {sq}. Find the move yourself.', 'Consider the {piece} on {sq}. Calculate.', 'The {piece} on {sq}. That is all you get.'],
     noHints: ['Hints are disabled. Think for yourself.'],
     outOfHints: ['No hints remaining. You have been taught enough.'],
     over: ['The game is over. Review it. Learn from it.'],
@@ -164,7 +176,7 @@ export const LINES: Record<Personality, CoachLines> = {
     blunderPlain: ['MAN OVERBOARD! {san} was a terrible blunder!'],
     catBlunder: ['Treasure ahoy! {cat} left somethin\' unguarded!', 'Arr, {cat} dropped their loot. Grab it!'],
     thinking: ['Checkin\' me map...'],
-    hint: ['X marks the spot: {san}.', 'Sail for {san}, matey.', 'Me parrot says {san}.'],
+    hint: ['Arr, yer {piece} on {sq} knows where the treasure be.', 'Me parrot squawks about yer {piece} on {sq}.', 'The {piece} on {sq}, matey. The map ends there.'],
     noHints: ['No maps on this voyage. Trust yer compass!'],
     outOfHints: ['That were the last map. Yer a real pirate now!'],
     over: ['The voyage be over. Count yer doubloons!'],
