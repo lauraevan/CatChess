@@ -198,7 +198,7 @@ function renderPlay(selected: CatId = defaultCat()) {
     b.addEventListener('click', () => select(id, true));
     return b;
   };
-  $('.guards').append(tile('toy'));
+  progress.WARMUPS.forEach((id) => $('.guards').append(tile(id)));
   progress.GUARDS.forEach((id) => $('.guards').append(tile(id)));
   $('.bossgrid').append(tile('hydra'));
   $('.practice').append(tile('robo'));

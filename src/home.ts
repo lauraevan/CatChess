@@ -73,7 +73,8 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
   const next: CatId =
     LADDER.find((id) => id !== 'hydra' && !progress.isBeaten(id)) ?? (progress.isBeaten('hydra') ? 'robo' : 'hydra');
   const nc = next === 'robo' ? roboCat() : catById(next);
-  const beaten = progress.GUARDS.filter((id) => progress.isBeaten(id)).length + (progress.isBeaten('toy') ? 1 : 0);
+  const beatable = [...progress.WARMUPS, ...progress.GUARDS];
+  const beaten = beatable.filter((id) => progress.isBeaten(id)).length;
   const games = progress.gameHistory();
   const st = progress.streak();
   const hydra = catById('hydra');
@@ -111,7 +112,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
       <div class="hhero-text">
         <div class="kicker">${greet}</div>
         <h1>Play chess against <em>the cats.</em></h1>
-        <p class="sub">A chewed kiwi, four house cats, a three-headed final boss and a robot you can set to any rating.</p>
+        <p class="sub">A chewed kiwi, four house cats (one of them very sleepy), a three-headed final boss and a robot you can set to any rating.</p>
         <div class="hhero-cta">
           ${
             saved
@@ -155,7 +156,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
         <header><h2>${ICONS.trophy}Your Progress</h2><a href="#stats" class="more">Stats ›</a></header>
         <div class="pg-nums">
           <div><b>${progress.totalStars()}</b><small>/ ${LADDER.length * 3}</small><span>${ICONS.star} stars</span></div>
-          <div><b>${beaten}</b><small>/ 5</small><span>${ICONS.paw} cats beaten</span></div>
+          <div><b>${beaten}</b><small>/ ${beatable.length}</small><span>${ICONS.paw} cats beaten</span></div>
           <div class="fire"><b>${st.streak}</b><small>best ${st.best}</small><span>${ICONS.fire} win streak</span></div>
         </div>
         <div class="hladder">${ladder}</div>

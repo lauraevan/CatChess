@@ -5,6 +5,7 @@ Play chess against my cats. Climb the ladder, one cat at a time, until the final
 | # | Opponent | Elo | Personality |
 |---|----------|-----|-------------|
 | 0 | **Cat Toy** | 100 | A chewed felt kiwi. Not a cat. Just wants to survive the game. |
+| 0 | **Sleepy Nora** | 150 | Nora after a nap: same horsey love, eyes mostly closed. A second warm-up (Maia 633 with 25% slips, between Cat Toy's and Nora's settings). |
 | 1 | **Nora** | 300 | Chaotic and excited. Has never once thought before moving. |
 | 2 | **Lance** | 550 | Calm, smug, and confidently wrong. Every blunder was intentional. |
 | 3 | **Sonny** | 800 | Half asleep, until you hang a piece. |

@@ -1,6 +1,6 @@
 import type { Style } from './engine/brain';
 
-export type CatId = 'toy' | 'nora' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo';
+export type CatId = 'toy' | 'sleepy' | 'nora' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo';
 export type HeadId = 'nora' | 'lance' | 'eric';
 
 /** Things that make a cat talk during a game. */
@@ -78,6 +78,36 @@ export const CATS: Cat[] = [
       lose: ['good game. i will go back under the sofa now.', 'that is ok. Nora will chew me later anyway.'],
       draw: ['a draw! nobody gets batted!', 'peace. finally, peace.'],
       resign: ['you resigned? against me? wow. *proud squeak*'],
+    },
+  },
+  {
+    id: 'sleepy',
+    name: 'Sleepy Nora',
+    elo: 150,
+    photo: p('sleepy'),
+    avatar: p('sleepy'),
+    tagline: 'Nora, but it is past her bedtime. Mostly playing with her eyes closed.',
+    bio: 'Same Nora, same love of the horsey, but she just woke up from a nap on the warm laundry and is about to start another one. She moves the first piece her paw lands on.',
+    style: { kind: 'maia', elo: 633, temperature: 1, slip: 0.25 },
+    backup: { kind: 'beginner', grab: 0.7, look: 0.3, mateSeen: 0.4, noise: 75 },
+    fur: ['#8a7a68'],
+    think: [2200, 5200],
+    lines: {
+      intro: ['*yaaawn* ...oh. hi. chess? ok... five more minutes.', 'mrrrp. i was asleep. but ok.', 'is it morning? it feels like a chess morning.'],
+      start: ['i will play with one eye open. that is plenty.', '*stretches* ...ok. ready. mostly.', 'wake me up if it is my turn.'],
+      catCapture: ['oh. i took that. i think. did i?', 'mm. a snack piece.', '*sleepy chomp*'],
+      playerCapture: ['hey... i was napping on that one.', 'that is fine. i have more. somewhere.', '*soft offended mrrp*'],
+      catCheck: ['check... *yawn* ...mate? no. just check.', 'i poked your king. by accident.'],
+      playerCheck: ['mm? my king? he is sleeping too.', 'shh. he is resting.'],
+      playerBlunder: ['ooh. a present. thank you...', '*opens one eye* ...is that free?'],
+      catBlunder: ['oops. paw slipped. paws are sleepy.', 'i meant to do that. in my dream.', 'my horsey went the wrong way. he is sleepy too.'],
+      catWinning: ['am i winning? in my sleep? cool.', 'this is a very good dream.'],
+      catLosing: ['it is ok. i will win in the next nap.', '*curls up on the board*', 'zzz... hm? oh. i am losing.'],
+      idle: ['zzz...', '*snore*', 'take your time... *yawn* ...really. i am happy here.', 'are you also sleeping? we can both sleep.'],
+      win: ['i won? while asleep? i am so good.', '*victory yawn*'],
+      lose: ['good game... ok. nap time. goodnight.', 'you win. i am going back to the laundry.'],
+      draw: ['a draw. everyone sleeps.', 'peaceful. like a nap.'],
+      resign: ['you gave up? ok. more nap for me.'],
     },
   },
   {
@@ -310,7 +340,7 @@ export const CATS: Cat[] = [
   },
 ];
 
-export const LADDER: CatId[] = ['toy', 'nora', 'lance', 'sonny', 'eric', 'hydra'];
+export const LADDER: CatId[] = ['toy', 'sleepy', 'nora', 'lance', 'sonny', 'eric', 'hydra'];
 
 export function catById(id: CatId): Cat {
   return CATS.find((c) => c.id === id)!;

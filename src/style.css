@@ -534,6 +534,7 @@ body:has(.theme-hydra), body:has(.reveal) { background: #0c0f0d; }
 }
 .toy { --cat: #9fd04a; }
 .nora { --cat: #f08a3c; }
+.sleepy { --cat: #a58bd8; }
 .lance { --cat: #3dbfae; }
 .sonny { --cat: #e8b84a; }
 .eric { --cat: #5d9df5; }
@@ -627,9 +628,9 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
 .tile b { font-size: 26px; font-weight: 900; }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 
-.bp-grid.guards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.guards .bt-av img { width: 58px; height: 58px; }
-.guards .bt-name { font-size: 12px; white-space: nowrap; }
+.bp-grid.guards { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.guards .bt-av img { width: 52px; height: 52px; }
+.guards .bt-name { font-size: 12px; line-height: 1.1; text-align: center; min-height: 2.2em; display: flex; align-items: center; }
 
 /* ---------- the cat's paw ---------- */
 .paw { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; z-index: 6; pointer-events: none; will-change: transform; }
@@ -862,7 +863,8 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
 .cb-edit { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--muted); text-decoration: none; }
 .cb-edit:hover { color: var(--text); }
 .cb-left { margin-left: 2px; color: var(--muted); font-weight: 900; }
-.coachbar.nora { --cat: #f08a3c; } .coachbar.lance { --cat: #3dbfae; } .coachbar.eric { --cat: #5d9df5; } .coachbar.toy { --cat: #9fd04a; } .coachbar.robo { --cat: #38c6f4; } .coachbar.hydra { --cat: #d4a23d; }
+.coachbar.nora { --cat: #f08a3c; } .coachbar.sleepy { --cat: #a58bd8; }
+.sleepy { --cat: #a58bd8; } .coachbar.lance { --cat: #3dbfae; } .coachbar.eric { --cat: #5d9df5; } .coachbar.toy { --cat: #9fd04a; } .coachbar.robo { --cat: #38c6f4; } .coachbar.hydra { --cat: #d4a23d; }
 @media (max-width: 860px) {
   .cp-grid { grid-template-columns: 1fr; }
   .cp-preview { position: static; }
