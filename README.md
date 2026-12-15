@@ -4,10 +4,11 @@ Play chess against my cats. Climb the ladder, one cat at a time, until the final
 
 | # | Opponent | Elo | Personality |
 |---|----------|-----|-------------|
+| 0 | **Cat Toy** | 100 | A chewed felt kiwi. Not a cat. Just wants to survive the game. |
 | 1 | **Nora** | 300 | Chaotic and excited. Has never once thought before moving. |
 | 2 | **Lance** | 550 | Calm, smug, and confidently wrong. Every blunder was intentional. |
 | 3 | **Sonny** | 800 | Half asleep, until you hang a piece. |
-| 4 | **Eric** | 1039 | Wide-eyed and intense. Takes this way too seriously. |
+| 4 | **Eric** | 1039 | Twenty pounds of cat. Sits on the position until it gives up. |
 | 👑 | **The Hydra** | 1320 | Nora, Lance and Eric as one ancient, very wise, three-headed creature. |
 
 Beat a cat to unlock the next one. Beating Eric wakes the Hydra.

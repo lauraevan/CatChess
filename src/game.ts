@@ -2,7 +2,7 @@
 import { Chess, type Move } from 'chess.js';
 import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
 import { catById, HEAD_PHOTOS, LADDER, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
-import { chooseMove, MATE_SCORE } from './engine/brain';
+import { chooseMove, MATE_SCORE, type Decision } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
 import * as progress from './progress';
@@ -84,6 +84,7 @@ export class GameScreen {
       this.board.refreshPieceImages();
       this.renderBars();
     });
+    this.setupCoach(!!replay);
     if (replay) {
       this.over = true;
       this.historyId = replay.id;
@@ -147,6 +148,14 @@ export class GameScreen {
           <div class="catcard">
             <img class="bigav" src="${c.avatar}" alt="${c.name}">
             <div class="bubble"><img class="head" hidden alt=""><span class="text"></span></div>
+          </div>
+          <div class="coachbar">
+            <img class="cb-av" src="${catById('sonny').avatar}" alt="">
+            <div class="cb-main">
+              <div class="cb-name">Coach Sonny <button class="cb-toggle" title="Turn the coach's comments on or off"></button></div>
+              <div class="cb-text"></div>
+            </div>
+            <button class="ghost cb-hint" title="Ask Coach Sonny for a hint (H)">${ICONS.bulb}Hint</button>
           </div>
           <div class="moves-panel">
             <div class="coach" hidden></div>
@@ -253,8 +262,19 @@ export class GameScreen {
       if (token !== this.token || this.over) return;
       this.setThinking(false);
       const before = this.lastEval;
-      const mv = this.chess.move({ from: d.uci.slice(0, 2), to: d.uci.slice(2, 4), promotion: d.uci[4] });
-      this.afterMove(mv, false);
+      let mv!: Move;
+      const apply = () => {
+        mv = this.chess.move({ from: d.uci.slice(0, 2), to: d.uci.slice(2, 4), promotion: d.uci[4] });
+        this.afterMove(mv, false);
+      };
+      const fur = this.cat.fur;
+      // The cat's paw pushes the piece (Cat Toy has no paws, so its pieces just slide).
+      if (fur?.length) {
+        const fromTop = this.board.getOrientation() === this.player;
+        await this.board.paw(d.uci.slice(0, 2), d.uci.slice(2, 4), fur[Math.floor(Math.random() * fur.length)], fromTop, apply);
+        if (token !== this.token) return;
+      } else apply();
+      this.coachReact(d, before, fen);
 
       // Chatter driven by the engine's view of the position.
       const best = d.bestScore;
@@ -338,6 +358,100 @@ export class GameScreen {
     this.renderReviewMarks(hist.length);
     this.renderMoves();
     this.renderBars();
+  }
+
+  // ---------- Coach Sonny ----------
+
+  private coachOn = localStorage.getItem('catchess.coach') !== 'off';
+
+  private setupCoach(replay: boolean) {
+    const bar = this.$('.coachbar');
+    if (replay) {
+      bar.hidden = true;
+      return;
+    }
+    const toggle = this.$<HTMLButtonElement>('.cb-toggle');
+    const hint = this.$<HTMLButtonElement>('.cb-hint');
+    if (this.cat.id === 'sonny') {
+      bar.classList.add('busy');
+      toggle.hidden = true;
+      hint.disabled = true;
+      this.coachSay('I am a little busy playing you right now. No hints from me. *yawns*');
+      return;
+    }
+    const mark = () => {
+      toggle.textContent = this.coachOn ? 'On' : 'Off';
+      toggle.classList.toggle('off', !this.coachOn);
+      bar.classList.toggle('quiet', !this.coachOn);
+    };
+    mark();
+    toggle.addEventListener('click', () => {
+      this.coachOn = !this.coachOn;
+      localStorage.setItem('catchess.coach', this.coachOn ? 'on' : 'off');
+      mark();
+      this.coachSay(this.coachOn ? 'Ok. I am watching. Mostly.' : 'Fine. I will just nap then. Press Hint if you need me.');
+    });
+    hint.addEventListener('click', () => void this.coachHint());
+    this.coachSay(
+      this.cat.id === 'hydra'
+        ? 'The Hydra. Oh no. Ok. Stay calm, think before every move, and press Hint if you get stuck.'
+        : pick(['*yawn* Hi. I am Sonny. I will watch your moves and tell you how they look.', 'Coach Sonny here. Press Hint if you get stuck. I will be... right here. Napping.']),
+    );
+  }
+
+  private coachSay(text: string) {
+    const el = this.$('.cb-text');
+    el.textContent = text;
+    const bar = this.$('.coachbar');
+    bar.classList.remove('pop');
+    void bar.offsetWidth;
+    bar.classList.add('pop');
+  }
+
+  /**
+   * After the cat replies: how the player's last move looked, from the engine's view of the
+   * position it left (the cat's analysis), or a nudge when the cat has just blundered.
+   */
+  private coachReact(d: Decision, before: number | null, fenAfterPlayer: string) {
+    if (!this.coachOn || this.cat.id === 'sonny' || this.over) return;
+    const hist = this.chess.history({ verbose: true });
+    const mine = hist[hist.length - 2];
+    if (!mine || mine.color !== this.player) return;
+    const name = this.cat.name;
+    let text: string | null = null;
+    if (d.bestScore !== null && before !== null) {
+      // Both numbers are from the cat's side; the player's winning chance fell by this much.
+      const loss = winPct(-before) - winPct(-d.bestScore);
+      const reply = d.bestUci ? sanOf(fenAfterPlayer, d.bestUci) : null;
+      const fill = (t: string) => t.replace('{san}', mine.san).replace('{cat}', name).replace('{reply}', reply ?? 'something nasty');
+      if (loss >= 20) text = fill(pick(COACH.blunder));
+      else if (loss >= 10) text = fill(pick(COACH.mistake));
+      else if (loss >= 5) text = fill(pick(COACH.inaccuracy));
+      else if (Math.random() < 0.45) text = fill(pick(COACH.good));
+    }
+    if (d.loss !== null && d.loss > 250) text = pick(COACH.catBlunder).replace('{cat}', name);
+    if (text) this.coachSay(text);
+  }
+
+  private async coachHint() {
+    if (this.over) return this.coachSay('The game is over. Take a nap. You earned it.');
+    if (this.chess.turn() !== this.player) return this.coachSay(`Wait for ${this.cat.name} to move first.`);
+    const btn = this.$<HTMLButtonElement>('.cb-hint');
+    btn.disabled = true;
+    this.coachSay('*stretches* ...let me look.');
+    const token = this.token;
+    const ply = this.chess.history().length;
+    const fen = this.chess.fen();
+    try {
+      const [best] = await getEngine().analyse(fen, 1, 12);
+      if (token !== this.token || this.chess.history().length !== ply || !best) return;
+      this.viewPly = null;
+      this.refresh(false);
+      this.board.setReviewMarks([best.uci.slice(0, 2), best.uci.slice(2, 4)], null);
+      this.coachSay(pick(COACH.hint).replace('{san}', sanOf(fen, best.uci) ?? best.uci));
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   /** After the game, beside the board: who is winning in the position shown, from the review. */
@@ -469,6 +583,7 @@ export class GameScreen {
     else if (e.key === 'ArrowUp') this.nav('first');
     else if (e.key === 'ArrowDown') this.nav('last');
     else if (e.key === 'f') this.$<HTMLButtonElement>('.flip').click();
+    else if (e.key === 'h' && !this.$<HTMLButtonElement>('.cb-hint').disabled && !this.$('.coachbar').hidden) void this.coachHint();
     else return;
     e.preventDefault();
   }
@@ -710,3 +825,24 @@ export class GameScreen {
   }
 }
 
+
+const winPct = (cp: number) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
+
+function sanOf(fen: string, uci: string): string | null {
+  try {
+    return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
+  } catch {
+    return null;
+  }
+}
+
+/** Coach Sonny: sleepy, few words, sharp. {san} = your move, {cat} = the opponent, {reply} = their best answer. */
+const COACH = {
+  good: ['{san}. Good move. *slow blink*', 'Mm. {san} is solid.', 'Nice. I would have played that. Eventually.', 'That works.', '{san}. Yeah. Good.'],
+  inaccuracy: ['{san} is ok, but there was something better.', 'Hm. Not quite. Look around a little more next time.', '{san}. Close, but not the best.'],
+  mistake: ['Careful. After {san}, {cat} can play {reply}.', '{san} gives {cat} a chance. Watch out for {reply}.', 'Ooh. That one costs you a bit. {reply} is coming.'],
+  blunder: ['*wakes up* Oh no. {san} lets {cat} play {reply}.', 'That hangs something. {cat} can play {reply}.', '{san}?? Look at {reply}. Check what is attacked before you move.'],
+  catBlunder: ['{cat} just made a mistake. Look for something free.', 'Ooh. {cat} left something hanging. Look at every capture.', '*ears perk up* {cat} slipped. There is something good for you here.'],
+  hint: ['Try {san}.', '*yawns* ...{san}.', 'I like {san} here.', 'Look at {san}. That is the one.'],
+};

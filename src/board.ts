@@ -167,6 +167,48 @@ export class Board {
     this.renderSquares();
   }
 
+  /**
+   * A cat's paw reaches in from the cat's side of the board, pushes the piece on `from` to `to`
+   * (calling `move` as it pushes, so the position updates in step), then pulls back.
+   * Resolves once the piece has arrived; the paw leaves on its own.
+   */
+  async paw(from: Square, to: Square, fur: string, fromTop: boolean, move: () => void): Promise<void> {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return move();
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const el = document.createElement('div');
+    el.className = `paw ${fromTop ? '' : 'below'}`;
+    el.style.setProperty('--fur', fur);
+    el.innerHTML = `<div class="paw-in"><div class="arm"></div><svg viewBox="0 0 100 100" aria-hidden="true">
+      <ellipse cx="50" cy="92" rx="30" ry="6" fill="rgba(0,0,0,.25)"/>
+      <ellipse cx="50" cy="48" rx="31" ry="27" fill="var(--fur)"/>
+      <g fill="var(--fur)"><circle cx="25" cy="70" r="12"/><circle cx="41" cy="79" r="12"/><circle cx="59" cy="79" r="12"/><circle cx="75" cy="70" r="12"/></g>
+      <g fill="#f4a3b5"><ellipse cx="25" cy="72" rx="6" ry="5"/><ellipse cx="41" cy="81" rx="6" ry="5"/><ellipse cx="59" cy="81" rx="6" ry="5"/><ellipse cx="75" cy="72" rx="6" ry="5"/>
+      <path d="M50 40c9 0 16 7 16 14 0 6-5 8-9 7-3-1-5-2-7-2s-4 1-7 2c-4 1-9-1-9-7 0-7 7-14 16-14z"/></g>
+      <path d="M24 34c6-6 14-9 26-9s20 3 26 9" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3" stroke-linecap="round"/>
+    </svg></div>`;
+    // The paw sits just behind the piece, on the cat's side, so the piece stays visible.
+    const behind = fromTop ? -0.42 : 0.42;
+    const at = (sq: Square) => {
+      const [x, y] = this.coords(sq);
+      return `translate(${x * 100}%, ${(y + behind) * 100}%)`;
+    };
+    const off = (sq: Square) => `translate(${this.coords(sq)[0] * 100}%, ${(fromTop ? -2.4 : 9.4) * 100}%)`;
+    el.style.transform = off(from);
+    this.el.append(el);
+    el.getBoundingClientRect(); // start from off the board
+    el.style.transition = 'transform .38s cubic-bezier(.25, .8, .35, 1)';
+    el.style.transform = at(from);
+    await wait(400);
+    if (!el.isConnected) return move();
+    el.style.transition = 'transform .24s cubic-bezier(.3, .7, .4, 1)';
+    el.style.transform = at(to);
+    move();
+    await wait(300);
+    el.style.transition = 'transform .42s ease-in';
+    el.style.transform = off(to);
+    setTimeout(() => el.remove(), 460);
+  }
+
   /** Shows (or, with nulls, hides) the review's best-move arrow and rating badge. */
   setReviewMarks(hint: [Square, Square] | null, badge: { sq: Square; cls: string; symbol: string } | null) {
     this.hint = hint;

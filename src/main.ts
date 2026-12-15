@@ -98,7 +98,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 function defaultCat(): CatId {
   const last = localStorage.getItem('catchess.lastCat') as CatId | null;
   if (last && CATS.some((c) => c.id === last)) return last;
-  return progress.GUARDS.find((id) => !progress.isBeaten(id)) ?? (progress.isUnlocked('hydra') ? 'hydra' : progress.GUARDS[0]);
+  return LADDER.find((id) => id !== 'hydra' && !progress.isBeaten(id)) ?? (progress.isUnlocked('hydra') ? 'hydra' : progress.GUARDS[0]);
 }
 
 function renderPlay(selected: CatId = defaultCat()) {
@@ -130,7 +130,7 @@ function renderPlay(selected: CatId = defaultCat()) {
           <div class="bp-bio"></div>
           <div class="bp-extra"></div>
           <div class="bp-group">
-            <div class="bp-gtitle">House Cats <small>${guardsDone} of ${progress.GUARDS.length} beaten</small></div>
+            <div class="bp-gtitle">Opponents <small>${guardsDone} of ${progress.GUARDS.length} cats beaten</small></div>
             <div class="bp-grid guards"></div>
           </div>
           <div class="bp-group">
@@ -175,6 +175,7 @@ function renderPlay(selected: CatId = defaultCat()) {
     b.addEventListener('click', () => select(id, true));
     return b;
   };
+  $('.guards').append(tile('toy'));
   progress.GUARDS.forEach((id) => $('.guards').append(tile(id)));
   $('.bossgrid').append(tile('hydra'));
 

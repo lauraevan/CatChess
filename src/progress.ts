@@ -72,7 +72,8 @@ export function isBeaten(id: CatId) {
 }
 
 /** The four cats who guard the Hydra. */
-export const GUARDS = LADDER.filter((id) => id !== 'hydra');
+/** The four cats that guard the Hydra (Cat Toy is only a warm-up). */
+export const GUARDS = LADDER.filter((id) => id !== 'hydra' && id !== 'toy');
 
 /** Every cat is open from the start; the Hydra wakes once all four are beaten. */
 export function isUnlocked(id: CatId) {

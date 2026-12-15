@@ -108,6 +108,8 @@ export interface Decision {
   loss: number | null;
   /** True when the cat ignored the engine and played on instinct. */
   impulsive: boolean;
+  /** The engine's best move here, if known (the coach uses it to show what a blunder allowed). */
+  bestUci?: string;
 }
 
 export type Rng = () => number;
@@ -259,7 +261,8 @@ async function maiaMove(chess: Chess, style: MaiaStyle, analyser: Analyser, rng:
     if (worse.length) uci = worse[Math.floor(rng() * worse.length)].uci;
   }
   const raw = candidates.find((c) => c.uci === uci)?.score;
-  return { uci, bestScore: best, loss: best !== null && raw !== undefined ? best - raw : null, impulsive: false };
+  const top = candidates.reduce<(typeof candidates)[number] | null>((a, c) => (!a || c.score > a.score ? c : a), null);
+  return { uci, bestScore: best, loss: best !== null && raw !== undefined ? best - raw : null, impulsive: false, bestUci: top?.uci };
 }
 
 /** Mate scores squashed to just beyond any normal eval (shorter mates rank higher). */

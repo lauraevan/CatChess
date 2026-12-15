@@ -532,6 +532,7 @@ body:has(.theme-hydra), body:has(.reveal) { background: #0c0f0d; }
   font-family: 'Nunito Variable', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-feature-settings: 'tnum' 1;
 }
+.toy { --cat: #9fd04a; }
 .nora { --cat: #f08a3c; }
 .lance { --cat: #3dbfae; }
 .sonny { --cat: #e8b84a; }
@@ -625,3 +626,33 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
 .tile { border-radius: 16px; }
 .tile b { font-size: 26px; font-weight: 900; }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+
+.bp-grid.guards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.guards .bt-av img { width: 58px; height: 58px; }
+.guards .bt-name { font-size: 12px; white-space: nowrap; }
+
+/* ---------- the cat's paw ---------- */
+.paw { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; z-index: 6; pointer-events: none; will-change: transform; }
+.paw-in { position: absolute; inset: -8%; }
+.paw.below .paw-in { transform: rotate(180deg); }
+.paw svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.paw .arm { position: absolute; left: 21%; right: 21%; bottom: 52%; height: 1100%; border-radius: 40% 40% 0 0 / 6% 6% 0 0;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.22), rgba(255,255,255,.1) 30%, transparent 55%, rgba(0,0,0,.25)),
+    repeating-linear-gradient(170deg, var(--fur) 0 26px, color-mix(in srgb, var(--fur) 78%, #000) 32px 40px, var(--fur) 46px 60px); }
+
+/* ---------- Coach Sonny ---------- */
+.coachbar { --cat: #e8b84a; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cat) 14%, #2e2b27), #282522); border: 1px solid color-mix(in srgb, var(--cat) 30%, transparent); box-shadow: var(--shadow); }
+.coachbar.pop { animation: pop .28s ease-out; }
+.cb-av { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--cat); }
+.cb-name { font-weight: 900; font-size: 14px; color: var(--cat); display: flex; align-items: center; gap: 8px; }
+.cb-toggle { font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: #fff; }
+.cb-toggle.off { background: var(--panel-2); color: var(--muted); }
+.cb-text { font-size: 14px; font-weight: 700; line-height: 1.35; margin-top: 2px; }
+.coachbar.quiet .cb-text, .coachbar.busy .cb-text { color: var(--muted); }
+.cb-hint { padding: 8px 12px; font-size: 14px; }
+.cb-hint .icon { color: #ffd54a; }
+.cb-hint:disabled { opacity: .5; }
+.game .catcard { padding: 12px; gap: 8px; }
+.game .bigav { width: 110px; height: 110px; }

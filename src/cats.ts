@@ -1,6 +1,6 @@
 import type { Style } from './engine/brain';
 
-export type CatId = 'nora' | 'lance' | 'sonny' | 'eric' | 'hydra';
+export type CatId = 'toy' | 'nora' | 'lance' | 'sonny' | 'eric' | 'hydra';
 export type HeadId = 'nora' | 'lance' | 'eric';
 
 /** Things that make a cat talk during a game. */
@@ -39,6 +39,8 @@ export interface Cat {
   style: Style;
   /** Used if the style's engine cannot run (Maia failing to load). */
   backup: Style;
+  /** Fur colours of the paw that moves the cat's pieces (one is picked per move); none for Cat Toy. */
+  fur?: string[];
   /** How long the cat "thinks" before moving, in ms (min, max). */
   think: [number, number];
   lines: Record<ChatEvent, (string | Line)[]>;
@@ -50,6 +52,35 @@ const p = (id: string) => `${BASE}cats/${id}.jpg`;
 
 export const CATS: Cat[] = [
   {
+    id: 'toy',
+    name: 'Cat Toy',
+    elo: 100,
+    photo: p('toy'),
+    avatar: p('toy'),
+    tagline: 'A small felt kiwi. Has been chewed. Has seen things.',
+    bio: 'Not a cat. The cats’ favourite toy, batted under the sofa its whole life. It learned chess by being sat on, and mostly just wants to survive the game.',
+    style: { kind: 'maia', elo: 600, temperature: 1, slip: 0.3 },
+    backup: { kind: 'beginner', grab: 0.6, look: 0.2, mateSeen: 0.3, noise: 90 },
+    think: [1200, 3200],
+    lines: {
+      intro: ['*squeak*', 'oh no. not another cat.', 'please do not bat me under the sofa again.'],
+      start: ['*nervous squeak*', 'i will try my best. my best is not very good.', 'ok. ok ok ok. chess.'],
+      catCapture: ['i took one! is that allowed?', '*victory squeak*', 'sorry. sorry. i will give it back after.'],
+      playerCapture: ['*sad squeak*', 'that one had a family', 'everything gets taken from me eventually'],
+      catCheck: ['check? i did a check?', '*squeaks at your king*'],
+      playerCheck: ['AAA', 'i am being hunted again', '*hides under the sofa*'],
+      playerBlunder: ['is that for me? nobody ever gives me things', 'oh! a gift!'],
+      catBlunder: ['i do not have hands', 'oops. my stuffing slipped.', 'i forgot which way the horsey goes'],
+      catWinning: ['am i... winning? this has never happened', 'please do not tell the cats'],
+      catLosing: ['this is fine. i am used to losing.', 'i am mostly felt and fear', '*quiet squeak*'],
+      idle: ['are you a cat? you are taking a long time. like a cat stalking me.', 'hello? please do not pounce.'],
+      win: ['I WON. I AM GOING TO TELL EVERYONE. there is no one to tell.', '*the loudest squeak in history*'],
+      lose: ['good game. i will go back under the sofa now.', 'that is ok. Nora will chew me later anyway.'],
+      draw: ['a draw! nobody gets batted!', 'peace. finally, peace.'],
+      resign: ['you resigned? against me? wow. *proud squeak*'],
+    },
+  },
+  {
     id: 'nora',
     name: 'Nora',
     elo: 300,
@@ -59,6 +90,7 @@ export const CATS: Cat[] = [
     bio: 'Nora learned chess yesterday by knocking the pieces off the table. She thinks the horsey is the best piece because it jumps.',
     style: { kind: 'maia', elo: 730, temperature: 1, slip: 0.12 },
     backup: { kind: 'beginner', grab: 0.85, look: 0.45, mateSeen: 0.6, noise: 55 },
+    fur: ['#c48a52'],
     think: [1600, 4200],
     lines: {
       intro: ['hi!! hi!!! are we playing?? we are playing!!', 'i brought my favorite piece. it is the horsey.'],
@@ -88,6 +120,7 @@ export const CATS: Cat[] = [
     bio: 'Lance has the energy of someone who has read the first page of a chess book and skimmed the rest. Every blunder was intentional. Just ask him.',
     style: { kind: 'maia', elo: 1000, temperature: 1 },
     backup: { kind: 'attention', depth: 6, notice: 0.21, noticeSalient: 0.55, temperature: 60 },
+    fur: ['#6f5a44'],
     think: [2000, 5200],
     lines: {
       intro: ['Ah. A challenger. How quaint.', 'I suppose I could spare you a game.'],
@@ -117,6 +150,7 @@ export const CATS: Cat[] = [
     bio: 'Sonny plays every game from a nap. He looks like he is not paying attention. He is not. But the moment you hang a piece, his eyes open.',
     style: { kind: 'maia', elo: 1270, temperature: 1 },
     backup: { kind: 'attention', depth: 6, notice: 0.36, noticeSalient: 0.71, temperature: 60 },
+    fur: ['#a39b90'],
     think: [2600, 7000],
     lines: {
       intro: ['...mm? oh. chess. ok.', '*yawns* sure. one game.'],
@@ -142,27 +176,28 @@ export const CATS: Cat[] = [
     elo: 1039,
     photo: p('eric'),
     avatar: p('eric'),
-    tagline: 'Wide-eyed. Intense. Takes this way too seriously.',
-    bio: 'Eric stares at the board without blinking. He has watched every chess video on the family laptop. Twice. He is not here to have fun.',
+    tagline: 'Twenty pounds of cat. Does not move unless there is food.',
+    bio: 'Eric weighs twenty pounds and plays chess the way he lies on the couch: he gets on a square and nothing gets him off it. He does not attack. He simply sits on the position until it gives up.',
     style: { kind: 'maia', elo: 1595, temperature: 1 },
     backup: { kind: 'attention', depth: 6, notice: 0.68, noticeSalient: 0.93, temperature: 60 },
+    fur: ['#8e6b4a'],
     think: [3000, 8000],
     lines: {
-      intro: ['I have been studying.', 'I have been expecting you.'],
-      start: ['I do not blink. You will blink first.', 'Prepare yourself.'],
-      catCapture: ['Exactly as I studied.', 'Material is material.', 'Thank you. I will remember this.'],
-      playerCapture: ['...noted.', 'You will regret that.', 'I did not see that. I see it now.'],
-      catCheck: ['Check. Your king is not safe here.', 'Check. I see everything.'],
-      playerCheck: ['A check is not a checkmate.', 'Do not get excited.'],
-      playerBlunder: ['*stares without blinking*', 'That was a mistake. You know it was a mistake.'],
-      catBlunder: ['...that was a test. You failed to notice.', 'I will not speak of this.'],
-      catWinning: ['The position is mine.', 'Every move you make, I have studied.'],
-      catLosing: ['Impossible.', 'I have studied for this. This should not be happening.', '*stares harder*'],
-      idle: ['I can wait. I can wait forever.', '*has not blinked in 4 minutes*'],
-      win: ['As studied.', 'You played well. I played better. I always will.'],
-      lose: ['...I need to study more.', 'This is not over. Rematch.', 'How. HOW.'],
-      draw: ['A draw is not a win. I will be back.'],
-      resign: ['You know when you are beaten. Respect.'],
+      intro: ['*thud* ...I am here.', 'Is there food after this? There should be food after this.'],
+      start: ['I will move when I am ready. I am rarely ready.', '*settles onto the board like a sack of flour*'],
+      catCapture: ['Mm. Snack.', 'I have absorbed your piece. It is part of me now.', 'That one was crunchy.'],
+      playerCapture: ['...I was going to eat that.', 'Rude. I was sitting on it.', 'Fine. I have plenty of mass to spare.'],
+      catCheck: ['Check. I am sitting on your king now.', 'Check. Twenty pounds of check.'],
+      playerCheck: ['A check? I am too heavy to be moved by a check.', '*does not budge*'],
+      playerBlunder: ['Was that a treat? That looked like a treat.', '*slowly turns his whole body to look at you*'],
+      catBlunder: ['I rolled over onto that piece. It happens.', 'Gravity did that, not me.'],
+      catWinning: ['You cannot move me. Nobody can move me.', 'I am the heaviest thing on this board.'],
+      catLosing: ['I need a snack to think.', 'This is a lot of exercise for one day.', '*sighs heavily, the whole couch shakes*'],
+      idle: ['I am going to nap on this square until you move.', '*the board creaks under his weight*'],
+      win: ['I won. Now carry me to my food bowl.', 'Never underestimate a big boy.'],
+      lose: ['...I let you win so I could nap sooner.', 'I am going to go lie on your keyboard now.'],
+      draw: ['A draw. Good. Less moving.'],
+      resign: ['Smart. Nobody gets past twenty pounds of cat.'],
     },
   },
   {
@@ -175,6 +210,7 @@ export const CATS: Cat[] = [
     bio: 'Nora, Lance and Eric, joined into one ancient creature. The Hydra has watched ten thousand games from the windowsill. It has stopped being surprised.',
     style: { kind: 'maia', elo: 1830, temperature: 1 },
     backup: { kind: 'attention', depth: 7, notice: 0.77, noticeSalient: 0.96, temperature: 55 },
+    fur: ['#c48a52', '#6f5a44', '#8e6b4a'],
     think: [3500, 9000],
     lines: {
       intro: [
@@ -244,7 +280,7 @@ export const CATS: Cat[] = [
   },
 ];
 
-export const LADDER: CatId[] = ['nora', 'lance', 'sonny', 'eric', 'hydra'];
+export const LADDER: CatId[] = ['toy', 'nora', 'lance', 'sonny', 'eric', 'hydra'];
 
 export function catById(id: CatId): Cat {
   return CATS.find((c) => c.id === id)!;
