@@ -84,6 +84,7 @@ without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature
 - `src/game.ts`: the game screen, chatter and results
 - `src/main.ts`: routing, the Play page (cat picker), history, stats and the Hydra's entrance
 - `src/home.ts`: the home page and daily puzzle
+- `src/coach.ts`, `src/coachPage.ts`: coach settings, personalities and the Coach page
 - `scripts/elo/`: measures the cats against real chess.com games
 - `art/`: scripts that build the Hydra picture from the cat photos
 

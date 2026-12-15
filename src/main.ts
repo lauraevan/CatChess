@@ -11,6 +11,7 @@ import { ICONS } from './icons';
 import { Board } from './board';
 import { CLASS_INFO, CLASS_ORDER } from './review';
 import { renderHome } from './home';
+import { renderCoachPage } from './coachPage';
 
 // The page: a sidebar (a tab bar on phones) and the current screen beside it.
 document.getElementById('app')!.outerHTML = `
@@ -21,19 +22,23 @@ document.getElementById('app')!.outerHTML = `
       <a class="nav-item" data-route="cats" href="#cats">${ICONS.play}<span>Play</span></a>
       <a class="nav-item" data-route="history" href="#history">${ICONS.history}<span>History</span></a>
       <a class="nav-item" data-route="stats" href="#stats">${ICONS.stats}<span>Stats</span></a>
+      <a class="nav-item" data-route="coach" href="#coach">${ICONS.bulb}<span>Coach</span></a>
       <button class="nav-item settings-btn">${ICONS.settings}<span>Settings</span></button>
+      <a class="ixl-btn" href="https://www.ixl.com/" rel="noopener" title="Go to IXL">IXL</a>
       <div class="nav-foot"></div>
     </nav>
     <main id="app"></main>
   </div>`;
 const app = document.getElementById('app')!;
 document.querySelector('.settings-btn')!.addEventListener('click', () => openSettings());
+// The IXL button leaves for ixl.com. Inside a frame (the artifact viewer) it opens a new tab instead.
+document.querySelector<HTMLAnchorElement>('.ixl-btn')!.target = window.top === window.self ? '_self' : '_blank';
 window.addEventListener('catchess:progress', () => updateNav());
 
 /** Highlights the sidebar item for the current page and shows the player's stars and streak under it. */
 function updateNav() {
   const h = location.hash.slice(1);
-  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === '' ? '' : 'cats';
+  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h === '' ? '' : 'cats';
   document.querySelectorAll<HTMLElement>('.nav-item[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === section));
   const s = progress.streak();
   document.querySelector('.nav-foot')!.innerHTML =
@@ -55,6 +60,7 @@ function route() {
   const h = location.hash.slice(1);
   if (h === 'history') return renderHistory();
   if (h === 'stats') return renderStats();
+  if (h === 'coach') return show(renderCoachPage());
   if (h.startsWith('replay-')) {
     const g = progress.gameById(h.slice(7));
     if (g) return openReplay(g);
