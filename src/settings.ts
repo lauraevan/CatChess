@@ -68,6 +68,8 @@ export function onChange(l: () => void): () => void {
 }
 
 export function pieceUrl(code: string, set: PieceSet = state.pieces) {
+  // The kings are cats, whatever the piece set.
+  if (code.endsWith('K')) return `${BASE}pieces/cat/${code}.svg`;
   return `${BASE}pieces/${set}/${code}.svg`;
 }
 
