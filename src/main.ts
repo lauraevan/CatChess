@@ -1,6 +1,6 @@
 import './style.css';
 import '@fontsource-variable/nunito';
-import { CATS, catById, HEAD_PHOTOS, LADDER, toLine, type CatId } from './cats';
+import { CATS, catById, eloLabel, HEAD_PHOTOS, LADDER, ROBO_MAX, roboCat, roboElo, setRoboElo, toLine, type CatId } from './cats';
 import { GameScreen } from './game';
 import * as progress from './progress';
 import { play as sound } from './sound';
@@ -10,13 +10,15 @@ import { getEngine, loadMaia } from './engine/browser';
 import { ICONS } from './icons';
 import { Board } from './board';
 import { CLASS_INFO, CLASS_ORDER } from './review';
+import { renderHome } from './home';
 
 // The page: a sidebar (a tab bar on phones) and the current screen beside it.
 document.getElementById('app')!.outerHTML = `
   <div class="shell">
     <nav class="sidebar">
       <a class="brand" href="#">${ICONS.logo}<span>Cat Chess</span></a>
-      <a class="nav-item" data-route="" href="#">${ICONS.play}<span>Play</span></a>
+      <a class="nav-item" data-route="" href="#">${ICONS.home}<span>Home</span></a>
+      <a class="nav-item" data-route="cats" href="#cats">${ICONS.play}<span>Play</span></a>
       <a class="nav-item" data-route="history" href="#history">${ICONS.history}<span>History</span></a>
       <a class="nav-item" data-route="stats" href="#stats">${ICONS.stats}<span>Stats</span></a>
       <button class="nav-item settings-btn">${ICONS.settings}<span>Settings</span></button>
@@ -31,7 +33,7 @@ window.addEventListener('catchess:progress', () => updateNav());
 /** Highlights the sidebar item for the current page and shows the player's stars and streak under it. */
 function updateNav() {
   const h = location.hash.slice(1);
-  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : '';
+  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === '' ? '' : 'cats';
   document.querySelectorAll<HTMLElement>('.nav-item[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === section));
   const s = progress.streak();
   document.querySelector('.nav-foot')!.innerHTML =
@@ -61,6 +63,7 @@ function route() {
   if (h === 'play') {
     if (current) return;
     const g = progress.loadGame();
+    if (g && g.catId === 'robo' && g.elo !== undefined) setRoboElo(g.elo);
     if (g) return startGame(g.catId, g.color, g.moves);
     return navigate('');
   }
@@ -68,11 +71,21 @@ function route() {
     if (h === 'hydra' && progress.isUnlocked('hydra') && !progress.hydraSeen()) return hydraReveal();
     return renderPlay(h as CatId);
   }
-  renderPlay();
+  if (h === 'cats') return renderPlay();
+  const page = renderHome({
+    go: navigate,
+    resume: () => {
+      const g = progress.loadGame();
+      if (!g) return navigate('');
+      if (g.catId === 'robo' && g.elo !== undefined) setRoboElo(g.elo);
+      startGame(g.catId, g.color, g.moves);
+    },
+  });
+  show(page.el, page.cleanup);
 }
 window.addEventListener('hashchange', route);
 
-const home = () => navigate('');
+const home = () => navigate('cats');
 const playCat = (id: CatId) => navigate(id);
 const history = () => navigate('history');
 const rematch = (id: CatId) => {
@@ -134,6 +147,10 @@ function renderPlay(selected: CatId = defaultCat()) {
             <div class="bp-grid guards"></div>
           </div>
           <div class="bp-group">
+            <div class="bp-gtitle">Practice <small>any strength</small></div>
+            <div class="bp-grid practice"></div>
+          </div>
+          <div class="bp-group">
             <div class="bp-gtitle bossg">Final Boss</div>
             <div class="bp-grid bossgrid"></div>
           </div>
@@ -160,7 +177,7 @@ function renderPlay(selected: CatId = defaultCat()) {
 
   // The cat tiles.
   const tile = (id: CatId) => {
-    const c = catById(id);
+    const c = id === 'robo' ? roboCat() : catById(id);
     const unlocked = progress.isUnlocked(id);
     const hidden = id === 'hydra' && !unlocked;
     const have = progress.stars(id).length;
@@ -170,14 +187,15 @@ function renderPlay(selected: CatId = defaultCat()) {
     b.title = hidden ? '???' : `${c.name} (${c.elo})`;
     b.innerHTML = `<span class="bt-av"><img src="${c.avatar}" alt="">${progress.isBeaten(id) ? '<i class="tick">✓</i>' : ''}${unlocked ? '' : `<i class="lk">${ICONS.lock}</i>`}</span>
       <span class="bt-name">${hidden ? '???' : c.name}</span>
-      <span class="bt-elo">${hidden ? '????' : c.elo}</span>
-      ${unlocked ? `<span class="bt-stars">${[0, 1, 2].map((i) => `<b class="${i < have ? 'on' : ''}">★</b>`).join('')}</span>` : ''}`;
+      <span class="bt-elo">${hidden ? '????' : eloLabel(c.elo)}</span>
+      ${unlocked && id !== 'robo' ? `<span class="bt-stars">${[0, 1, 2].map((i) => `<b class="${i < have ? 'on' : ''}">★</b>`).join('')}</span>` : ''}`;
     b.addEventListener('click', () => select(id, true));
     return b;
   };
   $('.guards').append(tile('toy'));
   progress.GUARDS.forEach((id) => $('.guards').append(tile(id)));
   $('.bossgrid').append(tile('hydra'));
+  $('.practice').append(tile('robo'));
 
   // Colour choice: also turns the preview board.
   let color = localStorage.getItem('catchess.color') ?? 'r';
@@ -211,8 +229,49 @@ function renderPlay(selected: CatId = defaultCat()) {
     void bubble.offsetWidth;
     bubble.classList.add('pop');
   };
+  // Robo Cat's strength: a slider, a number box and presets, all kept in step.
+  const ROBO_PRESETS = [100, 300, 550, 800, 1200, 1600, 2000, 2500, ROBO_MAX];
+  function roboNote(elo: number) {
+    if (elo >= ROBO_MAX) return 'Full-strength Stockfish. Good luck.';
+    if (elo >= 1500) return `Stockfish, held back to about ${Math.round(elo)}.`;
+    return 'Human-style moves, the same engine the ladder cats use.';
+  }
+  function roboControls(elo: number) {
+    return `<div class="robo-ctl">
+      <div class="rc-top"><label for="robo-elo-num">Strength</label><input id="robo-elo-num" type="number" min="0" max="${ROBO_MAX}" step="1" value="${elo}" inputmode="numeric"></div>
+      <input id="robo-elo" type="range" min="0" max="${ROBO_MAX}" step="10" value="${elo}" aria-label="Robo Cat's rating">
+      <div class="rc-presets">${ROBO_PRESETS.map((v) => `<button data-v="${v}">${eloLabel(v)}</button>`).join('')}</div>
+      <div class="rc-note"></div>
+    </div>`;
+  }
+  let roboTalk = 0;
+  function bindRobo() {
+    const range = $<HTMLInputElement>('#robo-elo');
+    const num = $<HTMLInputElement>('#robo-elo-num');
+    const set = (v: number, from?: HTMLElement) => {
+      const elo = Math.max(0, Math.min(ROBO_MAX, Math.round(v || 0)));
+      setRoboElo(elo);
+      if (from !== range) range.value = String(elo);
+      if (from !== num) num.value = String(elo);
+      range.style.setProperty('--fill', `${(100 * elo) / ROBO_MAX}%`);
+      const label = eloLabel(elo);
+      $('.bp-name .elo').textContent = label;
+      $('.pbar.opp .pname .elo').textContent = `(${label})`;
+      el.querySelector('.bt.robo .bt-elo')!.textContent = label;
+      $('.rc-note').textContent = roboNote(elo);
+      el.querySelectorAll<HTMLButtonElement>('.rc-presets button').forEach((b) => b.classList.toggle('on', +b.dataset.v! === elo));
+      clearTimeout(roboTalk);
+      if (from) roboTalk = window.setTimeout(() => say(elo >= ROBO_MAX ? 'MAXIMUM POWER. *fans spinning*' : `RECALIBRATING... STRENGTH SET TO ${label}.`), 350);
+    };
+    range.addEventListener('input', () => set(+range.value, range));
+    num.addEventListener('input', () => num.value !== '' && set(+num.value, num));
+    num.addEventListener('change', () => set(+num.value));
+    el.querySelectorAll<HTMLButtonElement>('.rc-presets button').forEach((b) => b.addEventListener('click', () => set(+b.dataset.v!, b)));
+    set(roboElo());
+  }
+
   function select(id: CatId, byClick = false) {
-    const c = catById(id);
+    const c = id === 'robo' ? roboCat() : catById(id);
     const unlocked = progress.isUnlocked(id);
     if (byClick && id === 'hydra' && unlocked && !progress.hydraSeen()) return navigate('hydra');
     selected = id;
@@ -226,13 +285,16 @@ function renderPlay(selected: CatId = defaultCat()) {
     $('.bp-av').classList.toggle('locked', !unlocked);
     $('.bp-name').innerHTML = hidden
       ? `??? <span class="elo">????</span>`
-      : `${c.name} <span class="elo">${c.elo}</span>${id === 'hydra' ? '<span class="boss">FINAL BOSS</span>' : ''}`;
+      : `${c.name} <span class="elo">${eloLabel(c.elo)}</span>${id === 'hydra' ? '<span class="boss">FINAL BOSS</span>' : ''}`;
     $('.bp-bio').textContent = hidden ? 'Something waits at the top of the ladder. Beat all four house cats to wake it.' : c.bio;
-    $('.bp-extra').innerHTML = unlocked
+    $('.bp-extra').innerHTML = id === 'robo'
+      ? roboControls(c.elo)
+      : unlocked
       ? `<div class="goals">${progress.STARS.map((st) => `<span class="${progress.stars(id).includes(st.id) ? 'on' : ''}">★ ${st.label}</span>`).join('')}</div>`
       : `<div class="lockrow"><div class="lockbar"><i style="width:${(100 * guardsDone) / progress.GUARDS.length}%"></i></div><small>${guardsDone} / ${progress.GUARDS.length}</small></div>`;
     $<HTMLImageElement>('.pbar.opp .pav').src = c.avatar;
-    $('.pbar.opp .pname').innerHTML = hidden ? '??? <span class="elo">(????)</span>' : `${c.name} <span class="elo">(${c.elo})</span>`;
+    $('.pbar.opp .pname').innerHTML = hidden ? '??? <span class="elo">(????)</span>' : `${c.name} <span class="elo">(${eloLabel(c.elo)})</span>`;
+    if (id === 'robo') bindRobo();
     const play = $<HTMLButtonElement>('.play');
     play.disabled = !unlocked;
     play.textContent = unlocked ? `Play ${c.name}` : 'Locked';
@@ -270,10 +332,11 @@ function renderPlay(selected: CatId = defaultCat()) {
     }
     progress.resetProgress();
     localStorage.removeItem('catchess.lastCat');
-    navigate('');
+    navigate('cats');
   });
   el.querySelector('.resume-btn')?.addEventListener('click', () => {
     const g = progress.loadGame()!;
+    if (g.catId === 'robo' && g.elo !== undefined) setRoboElo(g.elo);
     startGame(g.catId, g.color, g.moves);
   });
   el.querySelector('.discard')?.addEventListener('click', () => {
@@ -321,7 +384,7 @@ function renderHistory() {
         : '';
       return `<a class="hrow ${g.result} ${g.catId}" href="#replay-${g.id}">
         <img class="hav" src="${c.avatar}" alt="">
-        <div class="hmain"><div class="htop"><b>${c.name}</b> <span class="elo">${c.elo}</span></div>
+        <div class="hmain"><div class="htop"><b>${c.name}</b> <span class="elo">${eloLabel(g.elo ?? c.elo)}</span></div>
           <div class="hsub">${fmt.format(g.date)} · ${g.color === 'w' ? 'White' : 'Black'} · ${n} moves · ${g.why}</div></div>
         <div class="hbadges">${badges}</div>
         <div class="hacc"><b>${acc}</b><small>accuracy</small></div>
@@ -332,7 +395,7 @@ function renderHistory() {
   el.innerHTML = `
     <h1 class="page-title">${ICONS.history}Game history</h1>
     <p class="page-sub">Every finished game. Open one to see each move rated, from brilliant to blunder.</p>
-    <div class="hlist">${rows || `<div class="empty-card">${ICONS.paw}<div>No games yet. <a href="#">Pick a cat</a> and play one.</div></div>`}</div>`;
+    <div class="hlist">${rows || `<div class="empty-card">${ICONS.paw}<div>No games yet. <a href="#cats">Pick a cat</a> and play one.</div></div>`}</div>`;
   show(el);
 }
 
@@ -347,12 +410,13 @@ function renderStats() {
   const best = reviewed.length ? Math.max(...reviewed.map((g) => g.accuracy![g.color])) : null;
   const totals: Record<string, number> = {};
   for (const g of reviewed) for (const k of CLASS_ORDER) totals[k] = (totals[k] ?? 0) + (g.counts?.mine[k] ?? 0);
-  const wins = LADDER.reduce((s, id) => s + progress.record(id).w, 0);
-  const played = LADDER.reduce((s, id) => s + progress.record(id).w + progress.record(id).l + progress.record(id).d, 0);
+  const everyone: CatId[] = [...LADDER, 'robo'];
+  const wins = everyone.reduce((s, id) => s + progress.record(id).w, 0);
+  const played = everyone.reduce((s, id) => s + progress.record(id).w + progress.record(id).l + progress.record(id).d, 0);
   const st = progress.streak();
   const tile = (icon: string, value: string, label: string, cls = '') =>
     `<div class="tile ${cls}">${icon}<div><b>${value}</b><small>${label}</small></div></div>`;
-  const perCat = LADDER.map((id) => {
+  const perCat = everyone.map((id) => {
     const c = catById(id);
     const r = progress.record(id);
     const n = r.w + r.l + r.d;
@@ -360,10 +424,10 @@ function renderStats() {
     const stars = progress.STARS.map((s) => `<b class="${progress.stars(id).includes(s.id) ? 'on' : ''}" title="${s.label}">★</b>`).join('');
     return `<div class="crow ${id} ${locked ? 'locked' : ''}">
       <img class="hav" src="${c.avatar}" alt="">
-      <div class="hmain"><div class="htop"><b>${locked ? '???' : c.name}</b> <span class="elo">${locked ? '????' : c.elo}</span></div>
+      <div class="hmain"><div class="htop"><b>${locked ? '???' : c.name}</b> <span class="elo">${locked ? '????' : id === 'robo' ? 'any' : c.elo}</span></div>
         <div class="wl"><i class="w" style="flex:${r.w}"></i><i class="d" style="flex:${r.d}"></i><i class="l" style="flex:${r.l}"></i>${n ? '' : '<i class="none"></i>'}</div></div>
       <div class="crec">${r.w}W ${r.l}L ${r.d}D</div>
-      <span class="mini-stars">${stars}</span>
+      <span class="mini-stars">${id === 'robo' ? '' : stars}</span>
     </div>`;
   }).join('');
   const kinds = CLASS_ORDER.map(

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#1f5470"/><stop offset="1" stop-color="#0b1b26"/></radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9eef3"/><stop offset=".5" stop-color="#aeb9c4"/><stop offset="1" stop-color="#6f7c89"/></linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e2230"/><stop offset="1" stop-color="#05111a"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bff6ff"/><stop offset=".45" stop-color="#38c6f4"/><stop offset="1" stop-color="#38c6f4" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bg)"/>
+  <g stroke="#38c6f4" stroke-opacity=".12" stroke-width="1">
+    <path d="M0 40h200M0 80h200M0 120h200M0 160h200M40 0v200M80 0v200M120 0v200M160 0v200"/>
+  </g>
+  <!-- antenna -->
+  <path d="M100 38V18" stroke="#8d9aa7" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="100" cy="15" r="9" fill="url(#glow)"/><circle cx="100" cy="15" r="4.5" fill="#e9fbff"/>
+  <!-- ears -->
+  <path d="M38 88L46 30c1-6 7-8 11-4l37 34z" fill="url(#metal)" stroke="#47525d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M162 88l-8-58c-1-6-7-8-11-4l-37 34z" fill="url(#metal)" stroke="#47525d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M52 76l5-34 22 21z M148 76l-5-34-22 21z" fill="#38c6f4" opacity=".55"/>
+  <!-- head -->
+  <rect x="30" y="52" width="140" height="122" rx="34" fill="url(#metal)" stroke="#47525d" stroke-width="5"/>
+  <path d="M44 70c8-10 20-13 34-13" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7" fill="none"/>
+  <!-- visor and eyes -->
+  <rect x="46" y="86" width="108" height="44" rx="20" fill="url(#visor)" stroke="#2c3740" stroke-width="4"/>
+  <ellipse cx="76" cy="108" rx="16" ry="16" fill="url(#glow)"/><ellipse cx="124" cy="108" rx="16" ry="16" fill="url(#glow)"/>
+  <rect x="72" y="98" width="8" height="20" rx="4" fill="#062030"/><rect x="120" y="98" width="8" height="20" rx="4" fill="#062030"/>
+  <!-- nose, mouth grille, whiskers -->
+  <path d="M93 138h14l-7 7z" fill="#ff7aa2" stroke="#47525d" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="78" y="150" width="44" height="12" rx="6" fill="#2c3740"/>
+  <path d="M87 150v12M95 150v12M103 150v12M111 150v12" stroke="#38c6f4" stroke-width="2" opacity=".8"/>
+  <path d="M60 142l-38-6M60 150l-38 4M140 142l38-6M140 150l38 4" stroke="#38c6f4" stroke-width="3" stroke-linecap="round"/>
+  <!-- bolts -->
+  <g fill="#7d8996" stroke="#47525d" stroke-width="2"><circle cx="46" cy="66" r="5"/><circle cx="154" cy="66" r="5"/><circle cx="46" cy="160" r="5"/><circle cx="154" cy="160" r="5"/></g>
+</svg>

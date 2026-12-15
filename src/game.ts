@@ -1,7 +1,7 @@
 // The game screen: board, player bars, the cat's speech bubble, move list and game-over flow.
 import { Chess, type Move } from 'chess.js';
 import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
-import { catById, HEAD_PHOTOS, LADDER, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
+import { catById, eloLabel, HEAD_PHOTOS, LADDER, roboCat, roboElo, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
 import { chooseMove, MATE_SCORE, type Decision } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
@@ -60,7 +60,7 @@ export class GameScreen {
     /** A finished game to look back at, from the History page. */
     private replay: progress.GameRecord | null = null,
   ) {
-    this.cat = catById(catId);
+    this.cat = catId === 'robo' ? roboCat(replay?.elo ?? roboElo()) : catById(catId);
     this.player = color;
     this.el = document.createElement('div');
     this.el.className = `screen game ${this.cat.id} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''}`;
@@ -131,7 +131,7 @@ export class GameScreen {
           <div class="pbar opp">
             <img class="pav" src="${c.avatar}" alt="${c.name}">
             <div class="pinfo">
-              <div class="pname">${c.name} <span class="elo">(${c.elo})</span> <span class="dots" hidden><i></i><i></i><i></i></span></div>
+              <div class="pname">${c.name} <span class="elo">(${eloLabel(c.elo)})</span> <span class="dots" hidden><i></i><i></i><i></i></span></div>
               <div class="caps"></div>
             </div>
           </div>
@@ -316,7 +316,7 @@ export class GameScreen {
     else if (mv.isKingsideCastle() || mv.isQueensideCastle()) sound('castle');
     else if (mv.captured) sound('capture');
     else sound('move');
-    if (!this.over) progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan) });
+    if (!this.over) progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan), elo: this.roboEloField() });
     void byPlayer;
   }
 
@@ -358,6 +358,10 @@ export class GameScreen {
     this.renderReviewMarks(hist.length);
     this.renderMoves();
     this.renderBars();
+  }
+
+  private roboEloField() {
+    return this.cat.id === 'robo' ? this.cat.elo : undefined;
   }
 
   // ---------- Coach Sonny ----------
@@ -681,6 +685,7 @@ export class GameScreen {
       result,
       why,
       moves: this.chess.history({ verbose: true }).map((m) => m.lan),
+      elo: this.roboEloField(),
     });
     if (result === 'w') confetti(this.cat.id === 'hydra' ? 220 : 120);
     sound(result === 'w' ? 'win' : result === 'l' ? 'lose' : 'move');
@@ -780,9 +785,9 @@ export class GameScreen {
             <div class="versus">
               <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>You</span></div>
               <span class="vs">vs</span>
-              <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${c.elo}</small></span></div>
+              <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span></div>
             </div>
-            <div class="stars">${starRow}</div>
+            ${c.id === 'robo' ? `<div class="robo-note">Robo Cat set to ${eloLabel(c.elo)}</div>` : `<div class="stars">${starRow}</div>`}
             ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${progress.totalStars()} of ${LADDER.length * 3}</div>` : ''}
             ${streakText}
             ${

@@ -95,7 +95,8 @@ export class UciEngine implements Analyser {
   async limitedMove(fen: string, elo: number, movetimeMs: number): Promise<string> {
     await this.ready;
     return this.run(async () => {
-      await this.configure(true, elo, 1);
+      if (elo >= 3200) await this.configure(false, null, 1);
+      else await this.configure(true, Math.max(1320, Math.min(3190, Math.round(elo))), 1);
       this.t.send(`position fen ${fen}`);
       const line = await this.until(`go movetime ${movetimeMs}`, (l) => l.startsWith('bestmove'));
       return line.split(' ')[1];

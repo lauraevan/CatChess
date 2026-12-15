@@ -1,6 +1,6 @@
 import type { Style } from './engine/brain';
 
-export type CatId = 'toy' | 'nora' | 'lance' | 'sonny' | 'eric' | 'hydra';
+export type CatId = 'toy' | 'nora' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo';
 export type HeadId = 'nora' | 'lance' | 'eric';
 
 /** Things that make a cat talk during a game. */
@@ -278,6 +278,36 @@ export const CATS: Cat[] = [
       resign: [{ head: 'all', text: 'To know when you are beaten is its own kind of wisdom.' }],
     },
   },
+  {
+    id: 'robo',
+    name: 'Robo Cat',
+    elo: 1200,
+    photo: `${BASE}cats/robo.svg`,
+    avatar: `${BASE}cats/robo.svg`,
+    tagline: 'A chess engine in a cat costume. Set its strength to anything.',
+    bio: 'Robo Cat runs on a real chess engine. Pick any rating from 0 to 3200 with the slider: low ratings play like the cats on the ladder, high ratings are Stockfish itself. At MAX it does not miss anything. Ever.',
+    style: roboStyle(1200),
+    backup: { kind: 'elo', elo: 1320, movetimeMs: 600 },
+    fur: ['#9aa6b2'],
+    think: [500, 1400],
+    lines: {
+      intro: ['BEEP. Robo Cat online.', 'SET MY STRENGTH. I WILL OBEY. *mechanical purr*'],
+      start: ['INITIATING CHESS.EXE', 'Calculating... calculating... meow.', 'Good luck, human. You will need approximately all of it.'],
+      catCapture: ['MATERIAL ACQUIRED.', 'Piece deleted.', 'Your piece has been recycled.'],
+      playerCapture: ['Error. Piece not found.', 'Recalculating...', 'Unexpected input. Adapting.'],
+      catCheck: ['CHECK. King threat level: high.', 'Your king has been pinged.'],
+      playerCheck: ['Warning: king under attack.', 'Shields up. *whirr*'],
+      playerBlunder: ['Blunder detected. Thank you for the data.', 'Probability of your victory: decreasing.'],
+      catBlunder: ['That was a... feature.', 'Glitch in the litter box module.', '*sparks*'],
+      catWinning: ['Evaluation: extremely favourable for Robo Cat.', 'I have seen 4 million futures. You lose in most of them.'],
+      catLosing: ['Evaluation unclear. Please stand by.', 'This was not in my training data.', 'Rebooting confidence...'],
+      idle: ['Your clock is not running. Mine never stops.', 'Waiting for input...'],
+      win: ['GAME OVER. Robo Cat wins. Saving victory to memory.', 'As calculated. Purr.exe'],
+      lose: ['Impossible. I will report this to the developers.', 'You have defeated the machine. Well played, human.'],
+      draw: ['Draw. Equilibrium reached.', 'Stalemate of minds. Respect.'],
+      resign: ['Resignation accepted. Wise, for a human.'],
+    },
+  },
 ];
 
 export const LADDER: CatId[] = ['toy', 'nora', 'lance', 'sonny', 'eric', 'hydra'];
@@ -291,3 +321,51 @@ export const HEAD_PHOTOS: Record<HeadId, string> = { nora: p('nora'), lance: p('
 export function toLine(l: string | Line): Line {
   return typeof l === 'string' ? { text: l } : l;
 }
+
+// ---------- Robo Cat: any strength ----------
+
+/** Slider value meaning "no limit at all": full-strength Stockfish. */
+export const ROBO_MAX = 3200;
+
+/**
+ * Robo Cat's style for a rating. Up to 1500 it uses the same human-move network as the ladder
+ * cats, with the ladder's own settings as anchors (so 300 plays like Nora and 100 like Cat Toy);
+ * above that it is Stockfish with its built-in strength limit, and at ROBO_MAX, no limit.
+ */
+export function roboStyle(elo: number): Style {
+  if (elo >= 1500) return { kind: 'elo', elo: elo >= ROBO_MAX ? ROBO_MAX : elo, movetimeMs: elo >= 2500 ? 1200 : 700 };
+  // rating -> [Maia setting, slip, temperature]
+  const anchors: [number, number, number, number][] = [
+    [0, 600, 0.55, 1.4],
+    [100, 600, 0.3, 1],
+    [300, 730, 0.12, 1],
+    [550, 1000, 0, 1],
+    [800, 1270, 0, 1],
+    [1039, 1595, 0, 1],
+    [1320, 1830, 0, 1],
+    [1500, 2010, 0, 1],
+  ];
+  const e = Math.max(0, elo);
+  let i = 0;
+  while (i < anchors.length - 2 && e > anchors[i + 1][0]) i++;
+  const [r0, m0, s0, t0] = anchors[i];
+  const [r1, m1, s1, t1] = anchors[i + 1];
+  const k = Math.max(0, Math.min(1, (e - r0) / (r1 - r0)));
+  return { kind: 'maia', elo: Math.round(m0 + k * (m1 - m0)), slip: s0 + k * (s1 - s0), temperature: t0 + k * (t1 - t0) };
+}
+
+export function roboElo(): number {
+  const v = parseInt(globalThis.localStorage?.getItem('catchess.roboElo') ?? '', 10);
+  return Number.isFinite(v) ? Math.max(0, Math.min(ROBO_MAX, v)) : 1200;
+}
+
+export function setRoboElo(elo: number) {
+  globalThis.localStorage?.setItem('catchess.roboElo', String(Math.round(elo)));
+}
+
+/** Robo Cat set to a rating. */
+export function roboCat(elo = roboElo()): Cat {
+  return { ...catById('robo'), elo, style: roboStyle(elo) };
+}
+
+export const eloLabel = (elo: number) => (elo >= ROBO_MAX ? 'MAX' : String(Math.round(elo)));

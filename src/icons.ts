@@ -2,6 +2,11 @@
 const svg = (body: string, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 
 export const ICONS = {
+  /** A house with cat ears on the roof. */
+  home: svg(
+    `<path fill="currentColor" d="M4.2 3.4l2.9 2.3L11.3 2.4a1.1 1.1 0 0 1 1.4 0l4.2 3.3 2.9-2.3c.4-.3.9 0 .9.4V9l1.5 1.2c.7.6.3 1.8-.6 1.8H20v8a1.5 1.5 0 0 1-1.5 1.5H15v-5.2a1.5 1.5 0 0 0-1.5-1.5h-3A1.5 1.5 0 0 0 9 16.3v5.2H5.5A1.5 1.5 0 0 1 4 20v-8h-1.6c-.9 0-1.3-1.2-.6-1.8L3.3 9V3.8c0-.4.5-.7.9-.4z"/>` +
+      `<circle cx="10" cy="10.6" r="1" fill="var(--icon-eye, #262421)"/><circle cx="14" cy="10.6" r="1" fill="var(--icon-eye, #262421)"/>`,
+  ),
   /** A pawn with cat ears. */
   play: svg(
     `<path fill="currentColor" d="M8.2 2.6l1.9 2.3a4.4 4.4 0 0 1 3.8 0l1.9-2.3c.3-.4.9-.2.9.3l-.1 3.6A4.3 4.3 0 0 1 16.3 9a4.3 4.3 0 0 1-1.6 3.3l1 3.2H8.3l1-3.2A4.3 4.3 0 0 1 7.7 9c0-1 .3-1.9.9-2.6l-.1-3.5c0-.5.5-.7.8-.3zM7 17h10a1 1 0 0 1 1 1v.6c0 .3.2.6.5.7l.5.3c.6.4.6 1.4-.2 1.4H5.2c-.8 0-.8-1-.2-1.4l.5-.3c.3-.1.5-.4.5-.7V18a1 1 0 0 1 1-1z"/>` +

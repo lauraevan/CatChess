@@ -10,8 +10,11 @@ Play chess against my cats. Climb the ladder, one cat at a time, until the final
 | 3 | **Sonny** | 800 | Half asleep, until you hang a piece. |
 | 4 | **Eric** | 1039 | Twenty pounds of cat. Sits on the position until it gives up. |
 | 👑 | **The Hydra** | 1320 | Nora, Lance and Eric as one ancient, very wise, three-headed creature. |
+| 🤖 | **Robo Cat** | any | Practice opponent with a strength slider (0 to MAX). Below 1500 it plays human-style moves using the ladder's calibrated settings; from 1500 it is Stockfish limited by `UCI_Elo`; MAX is full-strength Stockfish. No stars or streaks. |
 
 Beat a cat to unlock the next one. Beating Eric wakes the Hydra.
+
+The home page has a daily mate-in-one puzzle (365 positions taken from real games by `scripts/puzzles.mjs`, each with exactly one mating move), progress, Coach Sonny's tip of the day and recent games.
 
 ## Running it
 
@@ -79,7 +82,8 @@ without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature
 - `src/engine/uci.ts`: a small UCI driver for Stockfish
 - `src/board.ts`: the board (drag and drop, click to move, promotion, arrows)
 - `src/game.ts`: the game screen, chatter and results
-- `src/main.ts`: home, pre-game and the Hydra's entrance
+- `src/main.ts`: routing, the Play page (cat picker), history, stats and the Hydra's entrance
+- `src/home.ts`: the home page and daily puzzle
 - `scripts/elo/`: measures the cats against real chess.com games
 - `art/`: scripts that build the Hydra picture from the cat photos
 

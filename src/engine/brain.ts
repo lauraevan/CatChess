@@ -34,6 +34,7 @@ export interface HumanStyle {
 
 export interface EloStyle {
   kind: 'elo';
+  /** Stockfish's own strength limit (1320 to 3190); 3200 or more means no limit at all. */
   elo: number;
   movetimeMs: number;
 }
@@ -146,8 +147,13 @@ export async function chooseMove(fen: string, style: Style, analyser: Analyser, 
   if (style.kind === 'maia') return maiaMove(chess, style, analyser, rng);
 
   if (style.kind === 'elo') {
+    // A quick look first, so the game can still tell blunders and the coach can comment.
+    const candidates = await analyser.analyse(fen, moves.length, 6);
     const uci = await analyser.limitedMove(fen, style.elo, style.movetimeMs);
-    return { uci, bestScore: null, loss: null, impulsive: false };
+    const best = candidates.length ? Math.max(...candidates.map((c) => c.score)) : null;
+    const raw = candidates.find((c) => c.uci === uci)?.score;
+    const top = candidates.reduce<Candidate | null>((a, c) => (!a || c.score > a.score ? c : a), null);
+    return { uci, bestScore: best, loss: best !== null && raw !== undefined ? best - raw : null, impulsive: false, bestUci: top?.uci };
   }
 
   // Always analyse, even for impulsive moves, so the game knows the evaluation (used for the cat's chatter).

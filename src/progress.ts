@@ -36,6 +36,8 @@ export interface SavedGame {
   catId: CatId;
   color: 'w' | 'b';
   moves: string[]; // UCI
+  /** Robo Cat's strength for this game. */
+  elo?: number;
 }
 
 const KEY = 'catchess.progress.v1';
@@ -105,6 +107,11 @@ export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b
   const r = record(id);
   r[result]++;
   state.records[id] = r;
+  // Robo Cat can be set to any strength, so it gives no stars and leaves the streak alone.
+  if (id === 'robo') {
+    save();
+    return { unlocked: null, newStars: [], streak: state.streak, bestStreak: state.bestStreak };
+  }
   const wasLocked = !isUnlocked('hydra');
   const newStars: Star[] = [];
   if (result === 'w') {
@@ -168,6 +175,8 @@ export interface GameRecord {
   why: string;
   moves: string[]; // UCI
   date: number; // ms since 1970
+  /** Robo Cat's strength for this game. */
+  elo?: number;
   /** Filled in once the game review has run. */
   accuracy?: { w: number; b: number };
   counts?: { mine: Record<string, number>; theirs: Record<string, number> };
