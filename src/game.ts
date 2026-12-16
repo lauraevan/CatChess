@@ -1,7 +1,7 @@
 // The game screen: board, player bars, the cat's speech bubble, move list and game-over flow.
 import { Chess, type Move } from 'chess.js';
 import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
-import { catById, eloLabel, HEAD_PHOTOS, LADDER, roboCat, roboElo, toLine, type Cat, type CatId, type ChatEvent, type Line } from './cats';
+import { catById, eloLabel, HEAD_PHOTOS, LADDER, roboCat, roboElo, toLine, visCat, type Cat, type CatId, type ChatEvent, type Line } from './cats';
 import { chooseMove, MATE_SCORE, type Decision } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
@@ -20,7 +20,7 @@ export interface GameHandlers {
   playCat(id: CatId): void;
   history(): void;
   /** A new game against the same cat at once, in the player's usual colour. */
-  rematch(id: CatId): void;
+  rematch(id: CatId, blind?: boolean): void;
   /** Sandbox: open the board editor on this position, keeping the cat and colour. */
   editBoard?(fen: string, catId: CatId, color: Color, tints?: Record<string, string>): void;
   /** Sandbox: play the same starting position again. */
@@ -95,16 +95,18 @@ export class GameScreen {
     /** A finished game to look back at, from the History page. */
     private replay: progress.GameRecord | null = null,
     private sandbox: SandboxOpts | null = null,
+    /** Visualization: a blindfolded cat, and the pieces are hidden while the game is played. */
+    private blind = false,
   ) {
     if (sandbox) {
       this.chess = new Chess(sandbox.fen);
       this.startFen = sandbox.fen;
     }
     this.startCount = countPieces(new Chess(this.startFen));
-    this.cat = catId === 'robo' ? roboCat(replay?.elo ?? roboElo()) : catById(catId);
+    this.cat = catId === 'robo' ? roboCat(replay?.elo ?? roboElo()) : blind ? visCat(catId) : catById(catId);
     this.player = color;
     this.el = document.createElement('div');
-    this.el.className = `screen game ${this.cat.id} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''} ${sandbox ? 'sandbox-game' : ''}`;
+    this.el.className = `screen game ${this.cat.id} ${blind ? 'vis-game' : ''} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''} ${sandbox ? 'sandbox-game' : ''}`;
     this.el.innerHTML = this.template();
     this.board = new Board(this.$('.board-wrap'), {
       destinations: (from) => this.destinations(from),
@@ -133,7 +135,7 @@ export class GameScreen {
       this.refresh(false);
       this.$('.actions').innerHTML = `<button class="ghost back-history">‹ History</button><button class="primary rematch2">Play ${this.cat.name}</button>`;
       this.$('.back-history').addEventListener('click', () => this.handlers.history());
-      this.$('.rematch2').addEventListener('click', () => this.handlers.rematch(this.cat.id));
+      this.$('.rematch2').addEventListener('click', () => this.handlers.rematch(this.cat.id, this.blind));
       const res = replay.result === 'w' ? 'You won' : replay.result === 'l' ? `${this.cat.name} won` : 'Draw';
       this.say({ text: `${res} ${replay.why}. Reviewing the moves…` }, 'start');
       void this.runReview().then(() => {
@@ -158,8 +160,10 @@ export class GameScreen {
   }
 
   /** Blindfold only while the game is being played: finished games and reviews show the real pieces. */
+  private peeking = false;
+  private peeks = 0;
   private syncBlind() {
-    this.board.blind = this.over ? 'off' : getSettings().blindfold;
+    this.board.blind = this.over || !this.blind || this.peeking ? 'off' : getSettings().blindfold;
     this.board.refreshPieceImages();
   }
 
@@ -227,6 +231,7 @@ export class GameScreen {
           </div>
           <div class="actions">
             <button class="ghost flip" title="Flip board">${ICONS.flip}Flip</button>
+            ${this.blind ? `<button class="ghost peek" title="Hold to see the pieces for a moment">👁 Peek</button>` : ''}
             ${this.sandbox ? `<button class="ghost edit-board" title="Change the pieces on the board">${ICONS.edit}Edit board</button>` : ''}
             <button class="ghost undo" title="Take back your last move. Using it means no stars for this game.">↶ Undo</button>
             <button class="danger resign">${ICONS.flag}Resign</button>
@@ -239,6 +244,25 @@ export class GameScreen {
   private bind() {
     this.$('.back').addEventListener('click', () => (this.sandbox ? this.openEditor() : this.handlers.home()));
     this.el.querySelector('.edit-board')?.addEventListener('click', () => this.openEditor());
+    // Visualization: hold Peek to see the real pieces.
+    const peek = this.el.querySelector<HTMLButtonElement>('.peek');
+    if (peek) {
+      const on = (v: boolean) => {
+        if (this.peeking === v) return;
+        this.peeking = v;
+        if (v) this.peeks++;
+        peek.classList.toggle('on', v);
+        peek.textContent = `👁 Peek${this.peeks ? ` (${this.peeks})` : ''}`;
+        this.syncBlind();
+      };
+      peek.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        on(true);
+      });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur'] as const) peek.addEventListener(ev, () => on(false));
+      peek.addEventListener('keydown', (e) => (e.key === ' ' || e.key === 'Enter') && on(true));
+      peek.addEventListener('keyup', () => on(false));
+    }
     this.$('.gear').addEventListener('click', () => openSettings());
     this.$('.flip').addEventListener('click', () => {
       this.board.setOrientation(this.board.getOrientation() === 'w' ? 'b' : 'w');
@@ -393,7 +417,7 @@ export class GameScreen {
 
   private saveProgress() {
     if (this.sandbox) return;
-    progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan), elo: this.roboEloField(), tb: this.tookBack || undefined });
+    progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan), elo: this.roboEloField(), tb: this.tookBack || undefined, blind: this.blind || undefined });
   }
 
   /** Takes back the player's last move (and the cat's reply). The game then gives no stars. */
@@ -870,7 +894,7 @@ export class GameScreen {
     progress.clearSavedGame();
     const plies = this.chess.history().length;
     const playerMoves = this.player === 'w' ? Math.ceil(plies / 2) : Math.floor(plies / 2);
-    const outcome = progress.recordResult(this.cat.id, result, this.player, playerMoves, this.tookBack);
+    const outcome = progress.recordResult(this.cat.id, result, this.player, playerMoves, this.tookBack || this.blind);
     const vh = this.chess.history({ verbose: true });
     const lastMv = vh[vh.length - 1];
     achievements.onGameEnd({
@@ -891,6 +915,7 @@ export class GameScreen {
       why,
       moves: this.chess.history({ verbose: true }).map((m) => m.lan),
       elo: this.roboEloField(),
+      blind: this.blind || undefined,
     });
     if (result === 'w') confetti(this.cat.id === 'hydra' ? 220 : 120);
     sound(result === 'w' ? 'win' : result === 'l' ? 'lose' : 'move');
@@ -1314,8 +1339,8 @@ export class GameScreen {
               <span class="vs">vs</span>
               <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span></div>
             </div>
-            ${c.id === 'robo' ? `<div class="robo-note">Robo Cat set to ${eloLabel(c.elo)}</div>` : `<div class="stars">${starRow}</div>`}
-            ${this.tookBack && c.id !== 'robo' ? `<div class="tb-note">↶ Takeback used: no stars from this game</div>` : ''}
+            ${c.id === 'robo' ? `<div class="robo-note">Robo Cat set to ${eloLabel(c.elo)}</div>` : this.blind ? `<div class="robo-note">Visualization game: played blindfolded, just for practice (no stars)</div>` : `<div class="stars">${starRow}</div>`}
+            ${this.tookBack && c.id !== 'robo' && !this.blind ? `<div class="tb-note">↶ Takeback used: no stars from this game</div>` : ''}
             ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${progress.totalStars()} of ${LADDER.length * 3}</div>` : ''}
             ${streakText}
             ${
@@ -1345,7 +1370,7 @@ export class GameScreen {
       this.enterReview();
     });
     this.renderReviewBox();
-    root.querySelector('.rematch')!.addEventListener('click', () => this.handlers.rematch(c.id));
+    root.querySelector('.rematch')!.addEventListener('click', () => this.handlers.rematch(c.id, this.blind));
     root.querySelector('.all-cats')!.addEventListener('click', () => this.handlers.home());
     const target = next ?? suggest;
     root.querySelector('.next')?.addEventListener('click', () => this.handlers.playCat(target!.id));
@@ -1353,7 +1378,7 @@ export class GameScreen {
     const acts = this.$('.actions');
     acts.innerHTML = `<button class="ghost review2" ${this.review ? '' : 'disabled'}>${ICONS.star}Review</button><button class="primary rematch2">Rematch</button><button class="ghost home2">New Cat</button>`;
     acts.querySelector('.review2')!.addEventListener('click', () => this.enterReview());
-    acts.querySelector('.rematch2')!.addEventListener('click', () => this.handlers.rematch(c.id));
+    acts.querySelector('.rematch2')!.addEventListener('click', () => this.handlers.rematch(c.id, this.blind));
     acts.querySelector('.home2')!.addEventListener('click', () => this.handlers.home());
   }
 }

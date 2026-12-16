@@ -2,7 +2,7 @@ import { get as getSettings } from './settings';
 // The home page: a welcome with the next cat to play, a daily mate-in-one puzzle on a small board,
 // progress, Coach Sonny's tip of the day, recent games, Robo Cat and a word from the Hydra.
 import { Chess, type Square as CSquare } from 'chess.js';
-import { CATS, catById, eloLabel, LADDER, roboCat, toLine, type CatId } from './cats';
+import { CATS, catById, eloLabel, LADDER, roboCat, toLine, visCat, type CatId } from './cats';
 import * as progress from './progress';
 import { Board, type Square } from './board';
 import { ICONS } from './icons';
@@ -105,7 +105,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
   const rows = games
     .slice(0, 6)
     .map((g) => {
-      const c = CATS.find((x) => x.id === g.catId)!;
+      const c = g.blind ? visCat(g.catId) : CATS.find((x) => x.id === g.catId)!;
       const word = g.result === 'w' ? 'Won' : g.result === 'l' ? 'Lost' : 'Draw';
       const when = new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       const acc = g.accuracy ? g.accuracy[g.color].toFixed(1) : '–';
@@ -126,7 +126,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
   const coachName = coach.nickname.trim() || catById(coach.who).name;
   const last = games[0];
   const lastCat = last ? CATS.find((x) => x.id === last.catId)! : null;
-  const savedName = saved ? (saved.catId === 'robo' ? 'Robo Cat' : catById(saved.catId).name) : '';
+  const savedName = saved ? (saved.catId === 'robo' ? 'Robo Cat' : (saved.blind ? visCat(saved.catId) : catById(saved.catId)).name) : '';
 
   el.innerHTML = `
     <div class="h2-wrap">
@@ -146,7 +146,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
         <div class="h2-left">
           <section class="h2-next ${saved ? saved.catId : next}">
             <div class="h2-lamp" aria-hidden="true"></div>
-            <div class="h2-photo"><img src="${saved ? (saved.catId === 'robo' ? roboCat().avatar : catById(saved.catId).avatar) : nc.avatar}" alt=""></div>
+            <div class="h2-photo"><img src="${saved ? (saved.catId === 'robo' ? roboCat().avatar : (saved.blind ? visCat(saved.catId) : catById(saved.catId)).avatar) : nc.avatar}" alt=""></div>
             <div class="h2-info">
               <div class="h2-kicker">${saved ? 'Game in progress' : allDone ? 'You beat everyone' : 'Next up'}</div>
               <h1>${saved ? savedName : nc.name} <span>${saved ? '' : eloLabel(nc.elo)}</span></h1>

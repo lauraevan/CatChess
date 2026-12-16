@@ -1,10 +1,10 @@
 import './style.css';
 import '@fontsource-variable/nunito';
-import { CATS, catById, eloLabel, HEAD_PHOTOS, LADDER, ROBO_MAX, roboCat, roboElo, setRoboElo, toLine, type CatId } from './cats';
+import { CATS, catById, eloLabel, HEAD_PHOTOS, LADDER, ROBO_MAX, roboCat, roboElo, setRoboElo, toLine, VIS_CATS, visCat, type CatId } from './cats';
 import { GameScreen } from './game';
 import * as progress from './progress';
 import { play as sound } from './sound';
-import { applyBoardTheme, pieceUrl } from './settings';
+import { applyBoardTheme, get as getSettings, pieceUrl, set as setSettings } from './settings';
 import { getEngine, loadMaia } from './engine/browser';
 import { ICONS } from './icons';
 import { Board } from './board';
@@ -104,7 +104,7 @@ function route() {
     if (current) return;
     const g = progress.loadGame();
     if (g && g.catId === 'robo' && g.elo !== undefined) setRoboElo(g.elo);
-    if (g) return startGame(g.catId, g.color, g.moves);
+    if (g) return startGame(g.catId, g.color, g.moves, !!g.blind);
     return navigate('');
   }
   if (CATS.some((c) => c.id === h)) {
@@ -118,7 +118,7 @@ function route() {
       const g = progress.loadGame();
       if (!g) return navigate('');
       if (g.catId === 'robo' && g.elo !== undefined) setRoboElo(g.elo);
-      startGame(g.catId, g.color, g.moves);
+      startGame(g.catId, g.color, g.moves, !!g.blind);
     },
   });
   show(page.el, page.cleanup);
@@ -128,9 +128,9 @@ window.addEventListener('hashchange', route);
 const home = () => navigate('cats');
 const playCat = (id: CatId) => navigate(id);
 const history = () => navigate('history');
-const rematch = (id: CatId) => {
+const rematch = (id: CatId, blind = false) => {
   const pref = localStorage.getItem('catchess.color') ?? 'r';
-  startGame(id, pref === 'w' || pref === 'b' ? pref : Math.random() < 0.5 ? 'w' : 'b');
+  startGame(id, pref === 'w' || pref === 'b' ? pref : Math.random() < 0.5 ? 'w' : 'b', [], blind);
 };
 
 let cleanup: (() => void) | null = null;
@@ -158,7 +158,7 @@ function renderPlay(selected: CatId = defaultCat()) {
   const el = document.createElement('div');
   el.className = 'screen play-page';
   const saved = progress.loadGame();
-  const savedCat = saved ? catById(saved.catId) : null;
+  const savedCat = saved ? (saved.blind ? visCat(saved.catId) : catById(saved.catId)) : null;
   const guardsDone = progress.guardsBeaten();
   el.innerHTML = `
     <div class="layout">
@@ -191,6 +191,10 @@ function renderPlay(selected: CatId = defaultCat()) {
             <div class="bp-grid guards main"></div>
           </div>
           <div class="bp-group">
+            <div class="bp-gtitle">Visualization <small>blindfold chess: remember the board</small></div>
+            <div class="bp-grid visgrid"></div>
+          </div>
+          <div class="bp-group">
             <div class="bp-gtitle">Practice <small>any strength</small></div>
             <div class="bp-grid practice"></div>
           </div>
@@ -220,26 +224,30 @@ function renderPlay(selected: CatId = defaultCat()) {
   board.setPosition(START_FEN);
 
   // The cat tiles.
-  const tile = (id: CatId) => {
-    const c = id === 'robo' ? roboCat() : catById(id);
+  const tile = (id: CatId, blind = false) => {
+    const c = id === 'robo' ? roboCat() : blind ? visCat(id) : catById(id);
     const unlocked = progress.isUnlocked(id);
     const hidden = id === 'hydra' && !unlocked;
     const have = progress.stars(id).length;
     const b = document.createElement('button');
-    b.className = `bt ${id} ${unlocked ? '' : 'locked'} ${progress.isBeaten(id) ? 'beaten' : ''}`;
+    b.className = `bt ${id} ${blind ? 'vis' : ''} ${unlocked ? '' : 'locked'} ${progress.isBeaten(id) && !blind ? 'beaten' : ''}`;
     b.dataset.id = id;
+    if (blind) b.dataset.vis = '1';
     b.title = hidden ? '???' : `${c.name} (${c.elo})`;
-    b.innerHTML = `<span class="bt-av"><img src="${c.avatar}" alt="">${progress.isBeaten(id) ? '<i class="tick">✓</i>' : ''}${unlocked ? '' : `<i class="lk">${ICONS.lock}</i>`}</span>
-      <span class="bt-name">${hidden ? '???' : c.name}</span>
+    // Blindfolded tiles keep the short name: the group says they are blindfolded.
+    const name = blind ? catById(id).name : c.name;
+    b.innerHTML = `<span class="bt-av"><img src="${hidden && blind ? catById(id).avatar : c.avatar}" alt="">${progress.isBeaten(id) && !blind ? '<i class="tick">✓</i>' : ''}${unlocked ? '' : `<i class="lk">${ICONS.lock}</i>`}</span>
+      <span class="bt-name">${hidden ? '???' : name}</span>
       <span class="bt-elo">${hidden ? '????' : eloLabel(c.elo)}</span>
-      ${unlocked && id !== 'robo' ? `<span class="bt-stars">${[0, 1, 2].map((i) => `<b class="${i < have ? 'on' : ''}">★</b>`).join('')}</span>` : ''}`;
-    b.addEventListener('click', () => select(id, true));
+      ${unlocked && id !== 'robo' && !blind ? `<span class="bt-stars">${[0, 1, 2].map((i) => `<b class="${i < have ? 'on' : ''}">★</b>`).join('')}</span>` : ''}`;
+    b.addEventListener('click', () => select(id, true, blind));
     return b;
   };
   progress.WARMUPS.forEach((id) => $('.guards.warm').append(tile(id)));
   progress.GUARDS.forEach((id) => $('.guards.main').append(tile(id)));
   $('.bossgrid').append(tile('hydra'));
   $('.practice').append(tile('robo'));
+  VIS_CATS.forEach((id) => $('.visgrid').append(tile(id, true)));
 
   // Colour choice: also turns the preview board.
   let color = localStorage.getItem('catchess.color') ?? 'r';
@@ -314,8 +322,37 @@ function renderPlay(selected: CatId = defaultCat()) {
     set(roboElo());
   }
 
-  function select(id: CatId, byClick = false) {
-    const c = id === 'robo' ? roboCat() : catById(id);
+  // Visualization: how blind the board is.
+  function visControls() {
+    return `<div class="vis-ctl">
+      <div class="seg vis-mode"><button data-v="hidden">🙈 Hidden pieces</button><button data-v="paws">🐾 Paw prints</button></div>
+      <div class="vis-note"></div>
+    </div>`;
+  }
+  function bindVis() {
+    const mark = () => {
+      const m = getSettings().blindfold;
+      el.querySelectorAll<HTMLElement>('.vis-mode button').forEach((b) => b.classList.toggle('sel', b.dataset.v === m));
+      $('.vis-note').textContent =
+        m === 'hidden'
+          ? 'No pieces on the board at all: just the squares, the move list and your memory. Hold Peek in a game to look for a moment.'
+          : 'Every piece is a paw print: you can see whose it is, not what it is. Hold Peek in a game to look for a moment.';
+      board.blind = m;
+      board.refreshPieceImages();
+    };
+    el.querySelectorAll<HTMLElement>('.vis-mode button').forEach((b) =>
+      b.addEventListener('click', () => {
+        setSettings({ blindfold: b.dataset.v as 'paws' | 'hidden' });
+        mark();
+      }),
+    );
+    mark();
+  }
+
+  let selectedBlind = false;
+  function select(id: CatId, byClick = false, blind = false) {
+    const c = id === 'robo' ? roboCat() : blind ? visCat(id) : catById(id);
+    selectedBlind = blind;
     const unlocked = progress.isUnlocked(id);
     if (byClick && id === 'hydra' && unlocked && !progress.hydraSeen()) return navigate('hydra');
     selected = id;
@@ -324,8 +361,9 @@ function renderPlay(selected: CatId = defaultCat()) {
     const hidden = id === 'hydra' && !unlocked;
     el.classList.toggle('theme-hydra', id === 'hydra' && unlocked);
     for (const x of CATS) el.classList.toggle(x.id, x.id === id && !hidden);
-    el.querySelectorAll<HTMLElement>('.bt').forEach((b) => b.classList.toggle('sel', b.dataset.id === id));
-    $<HTMLImageElement>('.bp-av img').src = c.avatar;
+    el.querySelectorAll<HTMLElement>('.bt').forEach((b) => b.classList.toggle('sel', b.dataset.id === id && !!b.dataset.vis === blind));
+    el.classList.toggle('vis-sel', blind);
+    $<HTMLImageElement>('.bp-av img').src = hidden ? catById(id).avatar : c.avatar;
     $('.bp-av').classList.toggle('locked', !unlocked);
     $('.bp-name').innerHTML = hidden
       ? `??? <span class="elo">????</span>`
@@ -333,12 +371,17 @@ function renderPlay(selected: CatId = defaultCat()) {
     $('.bp-bio').textContent = hidden ? 'Something waits at the top of the ladder. Beat all four house cats to wake it.' : c.bio;
     $('.bp-extra').innerHTML = id === 'robo'
       ? roboControls(c.elo)
+      : blind && unlocked
+      ? visControls()
       : unlocked
       ? `<div class="goals">${progress.STARS.map((st) => `<span class="${progress.stars(id).includes(st.id) ? 'on' : ''}">★ ${st.label}</span>`).join('')}</div>`
       : `<div class="lockrow"><div class="lockbar"><i style="width:${(100 * guardsDone) / progress.GUARDS.length}%"></i></div><small>${guardsDone} / ${progress.GUARDS.length}</small></div>`;
-    $<HTMLImageElement>('.pbar.opp .pav').src = c.avatar;
+    $<HTMLImageElement>('.pbar.opp .pav').src = hidden ? catById(id).avatar : c.avatar;
+    board.blind = blind && unlocked ? getSettings().blindfold : 'off';
+    board.refreshPieceImages();
     $('.pbar.opp .pname').innerHTML = hidden ? '??? <span class="elo">(????)</span>' : `${c.name} <span class="elo">(${eloLabel(c.elo)})</span>`;
     if (id === 'robo') bindRobo();
+    if (blind && unlocked) bindVis();
     const play = $<HTMLButtonElement>('.play');
     play.disabled = !unlocked;
     play.textContent = unlocked ? `Play ${c.name}` : 'Locked';
@@ -359,7 +402,7 @@ function renderPlay(selected: CatId = defaultCat()) {
   $('.play').addEventListener('click', () => {
     if (!progress.isUnlocked(selected)) return;
     const real = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : (color as 'w' | 'b');
-    startGame(selected, real);
+    startGame(selected, real, [], selectedBlind);
   });
   // An in-page confirm: browser dialogs are blocked where the game is embedded.
   let armed = false;
@@ -381,7 +424,7 @@ function renderPlay(selected: CatId = defaultCat()) {
   el.querySelector('.resume-btn')?.addEventListener('click', () => {
     const g = progress.loadGame()!;
     if (g.catId === 'robo' && g.elo !== undefined) setRoboElo(g.elo);
-    startGame(g.catId, g.color, g.moves);
+    startGame(g.catId, g.color, g.moves, !!g.blind);
   });
   el.querySelector('.discard')?.addEventListener('click', () => {
     progress.clearSavedGame();
@@ -393,8 +436,8 @@ function renderPlay(selected: CatId = defaultCat()) {
   loadMaia().catch(() => {});
 }
 
-function startGame(id: CatId, color: 'w' | 'b', moves: string[] = []) {
-  const g = new GameScreen(id, color, { home, playCat, history, rematch }, moves);
+function startGame(id: CatId, color: 'w' | 'b', moves: string[] = [], blind = false) {
+  const g = new GameScreen(id, color, { home, playCat, history, rematch }, moves, null, null, blind);
   show(g.el);
   current = g;
   if (location.hash !== '#play') location.hash = 'play';
@@ -435,7 +478,7 @@ function startSandbox(s: SandboxSetup) {
 }
 
 function openReplay(rec: progress.GameRecord) {
-  const g = new GameScreen(rec.catId, rec.color, { home, playCat, history, rematch }, rec.moves, rec);
+  const g = new GameScreen(rec.catId, rec.color, { home, playCat, history, rematch }, rec.moves, rec, null, !!rec.blind);
   show(g.el);
   current = g;
 }
@@ -451,7 +494,7 @@ function renderHistory() {
   const fmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const rows = games
     .map((g) => {
-      const c = catById(g.catId);
+      const c = g.blind ? visCat(g.catId) : catById(g.catId);
       const acc = g.accuracy ? g.accuracy[g.color].toFixed(1) : '–';
       const n = Math.ceil(g.moves.length / 2);
       const badges = g.counts

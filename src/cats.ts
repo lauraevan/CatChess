@@ -464,3 +464,61 @@ export function roboCat(elo = roboElo()): Cat {
 }
 
 export const eloLabel = (elo: number) => (elo >= ROBO_MAX ? 'MAX' : String(Math.round(elo)));
+
+// ---------- Visualization: the cats play blindfolded, and so do you ----------
+
+/** Cats that come in a blindfolded version (the ones with eyes to cover). */
+export const VIS_CATS: CatId[] = ['nora', 'babyeric', 'lance', 'sonnyjr', 'eric', 'sonny', 'hydra'];
+
+const VIS: Partial<Record<CatId, { bio: string; intro: (string | Line)[]; start: (string | Line)[] }>> = {
+  babyeric: {
+    bio: 'Baby Eric found a ribbon and tied it on his face. He cannot see the board. Neither can you. This is fair.',
+    intro: ['i cannot see anything. is it dark? is it night?', 'i am playing with my whiskers now'],
+    start: ['ok which way is the board', 'ready! (i am facing the wall)'],
+  },
+  nora: {
+    bio: 'Nora put the blindfold on herself and now she cannot find the board. She is still very excited about it.',
+    intro: ['i put a ribbon on my face!! i cannot see!! this is the BEST', 'where is the horsey. i know it is here somewhere'],
+    start: ['GO GO GO (where)', 'zoomies but blind. watch out'],
+  },
+  sonnyjr: {
+    bio: 'Sonny Jr. runs into the furniture even with his eyes open. Now he has a blindfold. Remember the board for both of you.',
+    intro: ['i can still run!! *bonk*', 'dad says real players do not need to look. i do not need to look'],
+    start: ['vroom (into the wall)', 'GO. i am already moving'],
+  },
+  lance: {
+    bio: 'Lance claims he can see through the blindfold. He cannot. He is still sure every move he makes is correct.',
+    intro: ['i do not need eyes. i have confidence.', 'the blindfold is for you. i can see perfectly. (i cannot)'],
+    start: ['i have memorized the board. probably.', 'go on. i know where everything is.'],
+  },
+  eric: {
+    bio: 'Eric does not mind the blindfold. He can smell the board, and he was going to nap anyway.',
+    intro: ['blindfold? good. now nobody can see me nap.', 'i do not need to see the board. i can smell it.'],
+    start: ['wake me when it is my turn', '*rolls over* ok. go.'],
+  },
+  sonny: {
+    bio: 'Sonny plays half asleep anyway, so a blindfold changes very little. He still remembers every piece.',
+    intro: ['*yawn* i play with my eyes closed every day.', 'the blindfold is just a sleeping mask. i like it.'],
+    start: ['mm. i see it all in my dreams.', 'go. i will remember.'],
+  },
+  hydra: {
+    bio: 'Three heads, three blindfolds, one perfect memory of the board. Can you keep up without your eyes?',
+    intro: [
+      { text: 'We do not need eyes. We never did.', head: 'all' },
+      { text: 'i can see a little bit under mine', head: 'nora' },
+      { text: 'The board lives in the mind. Close your eyes and find it.', head: 'eric' },
+    ],
+    start: [{ text: 'Picture every square. We already have.', head: 'all' }, { text: 'remember where you left your king', head: 'lance' }],
+  },
+};
+
+export const isVisCat = (id: CatId) => VIS_CATS.includes(id);
+
+/** The blindfolded version of a cat: the same strength, a blindfold on, new lines. */
+export function visCat(id: CatId): Cat {
+  const c = catById(id);
+  const v = VIS[id];
+  if (!v) return c;
+  const pic = p(`${id}-blind`);
+  return { ...c, name: `Blindfold ${c.name.replace(/^The /, '')}`, avatar: pic, photo: pic, bio: v.bio, lines: { ...c.lines, intro: v.intro, start: v.start } };
+}

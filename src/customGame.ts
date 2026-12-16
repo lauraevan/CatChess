@@ -87,10 +87,8 @@ export class CustomGame {
   }
 
   private unsubscribe: () => void = () => {};
-  /** Blindfold only while playing; a finished game shows the real pieces. */
-  private get blind() {
-    return this.over ? 'off' : getSettings().blindfold;
-  }
+  /** Custom games always show the real pieces. */
+  private readonly blind = 'off' as const;
 
   destroy() {
     this.unsubscribe();

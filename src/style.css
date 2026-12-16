@@ -1364,3 +1364,13 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
 .huge .hp i { width: 14px; height: 14px; }
 .huge .xm img { width: 28px; height: 28px; }
 .sb-pc.huge .pc-wrap { inset: 1.5%; }
+
+/* Visualization: blindfolded cats */
+.vis-ctl { display: grid; gap: 8px; margin-top: 4px; }
+.vis-mode button { flex: 1; font-size: 13px; padding: 8px 6px; }
+.vis-note { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.bt.vis .bt-av { position: relative; }
+.bt.vis .bt-av::after { content: '🙈'; position: absolute; right: -4px; bottom: -4px; font-size: 13px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.bt.vis.locked .bt-av::after { content: none; }
+.game .actions .peek { user-select: none; -webkit-user-select: none; touch-action: none; }
+.game .actions .peek.on { background: var(--amber); color: #2a1d12; }

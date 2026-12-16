@@ -12,8 +12,6 @@ export function openSettings() {
       <div class="set-title">Settings</div>
       <div class="set-label">Pieces</div>
       <div class="set-pieces"></div>
-      <div class="set-label">Blindfold</div>
-      <div class="seg set-blind"><button data-bl="off">Off</button><button data-bl="paws">🐾 Paws</button><button data-bl="hidden">Hidden</button></div>
       <div class="set-label">Board</div>
       <div class="set-boards"></div>
       <div class="set-label">Sound</div>
@@ -30,7 +28,6 @@ export function openSettings() {
       (b) => `<button data-b="${b.id}" class="${s.board === b.id ? 'sel' : ''}" title="${b.name}">
         <span class="sw" style="background-image:conic-gradient(${b.dark} 0 25%, ${b.light} 0 50%, ${b.dark} 0 75%, ${b.light} 0)"></span>${b.name}</button>`,
     ).join('');
-    root.querySelectorAll<HTMLElement>('[data-bl]').forEach((x) => x.classList.toggle('sel', x.dataset.bl === s.blindfold));
     root.querySelector('.set-sound')!.textContent = isMuted() ? '🔇 Sound off' : '🔊 Sound on';
   };
   render();
@@ -39,9 +36,7 @@ export function openSettings() {
     if (t === root || t.closest('.x') || t.closest('.set-more')) return root.remove();
     const p = t.closest<HTMLElement>('[data-p]');
     const b = t.closest<HTMLElement>('[data-b]');
-    const bl = t.closest<HTMLElement>('[data-bl]');
-    if (bl) set({ blindfold: bl.dataset.bl as never });
-    else if (p) set({ pieces: p.dataset.p as never });
+    if (p) set({ pieces: p.dataset.p as never });
     else if (b) set({ board: b.dataset.b as never });
     else if (t.closest('.set-sound')) {
       setMuted(!isMuted());

@@ -40,6 +40,8 @@ export interface SavedGame {
   elo?: number;
   /** A takeback was used (the game then gives no stars). */
   tb?: boolean;
+  /** Visualization: played blindfolded. */
+  blind?: boolean;
 }
 
 const KEY = 'catchess.progress.v1';
@@ -182,6 +184,8 @@ export interface GameRecord {
   date: number; // ms since 1970
   /** Robo Cat's strength for this game. */
   elo?: number;
+  /** Visualization: played blindfolded. */
+  blind?: boolean;
   /** Filled in once the game review has run. */
   accuracy?: { w: number; b: number };
   counts?: { mine: Record<string, number>; theirs: Record<string, number> };
