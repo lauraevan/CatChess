@@ -1351,3 +1351,16 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
 .cg-dest.cap { background: none; box-shadow: inset 0 0 0 5px rgba(220,40,40,.45); }
 .no-dots .cg-dest { display: none; }
 .cg-help { font-size: 12.5px; color: var(--muted); line-height: 1.4; padding: 0 4px; }
+
+/* Any number of hits, and 3x3 pieces */
+.sb-hp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sb-hp .sb-cseg { flex: 1; min-width: 170px; }
+.sb-hpn { display: inline-flex; align-items: center; gap: 5px; background: rgba(0,0,0,.22); border-radius: 10px; padding: 3px 4px 3px 9px; font-size: 12.5px; font-weight: 800; color: var(--muted2); }
+.sb-hpn input { width: 62px; padding: 5px 6px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-weight: 800; text-align: center; }
+.sb-hpn input:disabled { opacity: .4; }
+.hp.num { gap: 0; padding: 1px 6px; border-radius: 999px; background: #ff4d6d; color: #fff; font-size: 11px; font-weight: 900; line-height: 1.35; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0,0,0,.35); white-space: nowrap; }
+.giant .hp.num { font-size: 14px; padding: 2px 9px; }
+.huge .hp.num { font-size: 17px; padding: 3px 11px; }
+.huge .hp i { width: 14px; height: 14px; }
+.huge .xm img { width: 28px; height: 28px; }
+.sb-pc.huge .pc-wrap { inset: 1.5%; }

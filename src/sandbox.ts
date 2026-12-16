@@ -12,7 +12,7 @@ type Tool = 'hand' | 'erase' | 'custom' | string; // or a piece code such as 'wQ
 /** What makes a piece special. Kept by the square of its bottom-left corner. */
 export interface Mods {
   hp?: number;
-  size?: 2;
+  size?: 2 | 3;
   tint?: string;
   extra?: ExtraKind[];
 }
@@ -38,6 +38,7 @@ const PRESETS: { id: string; name: string; desc: string; place: string; turn: Co
   { id: 'queens', name: 'Queen army', desc: 'Your whole back row is queens', place: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/QQQQKQQQ', turn: 'w' },
   { id: 'revenge', name: "Cats' revenge", desc: 'Now the cat has the queens', place: 'qqqqkqqq/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR', turn: 'w' },
   { id: 'giant', name: 'Giant knight', desc: 'Your 2x2 knight hits 4 squares', place: 'rnbqkbnr/pppppppp/8/8/8/8/P2PPPPP/RN1QKBNR', turn: 'w', mods: { b1: { size: 2, tint: '#4cc9f0' } } },
+  { id: 'titan', name: 'Titan rook', desc: 'Your 3x3 rook takes 10 hits', place: 'rnbqkbnr/pppppppp/8/8/8/8/3PPPPP/R2QKBNR', turn: 'w', mods: { a1: { size: 3, hp: 10, tint: '#ff9f1c' } } },
   { id: 'tank', name: 'Tank queens', desc: 'Queens that take 3 hits', place: START, turn: 'w', mods: { d1: { hp: 3, tint: '#3ddc97' }, d8: { hp: 3, tint: '#ff4d6d' } } },
   { id: 'boss', name: 'Boss rook', desc: 'The cat has a huge 4-hit rook', place: 'rnbqkb2/ppppppr1/8/8/8/8/PPPPPPPP/RNBQKBNR', turn: 'w', mods: { g7: { size: 2, hp: 4, tint: '#b388ff' } } },
   { id: 'super', name: 'Super pawns', desc: 'Your pawns also move like kings', place: START, turn: 'w', mods: Object.fromEntries([...FILES].map((f) => [`${f}2`, { extra: ['k'] as ExtraKind[], tint: '#ffd23f' }])) },
@@ -51,12 +52,22 @@ const PRESETS: { id: string; name: string; desc: string; place: string; turn: Co
 export function loadSetup(): SandboxSetup {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '') as SandboxSetup;
-    if (s.fen && (s.player === 'w' || s.player === 'b') && s.catId) return s;
+    if (s.fen && (s.player === 'w' || s.player === 'b') && s.catId) {
+      for (const m of Object.values(s.mods ?? {})) {
+        if (m.hp !== undefined) m.hp = clampHp(m.hp);
+        if (m.size !== 2 && m.size !== 3) delete m.size;
+      }
+      return s;
+    }
   } catch {
     /* fall through */
   }
   return { fen: `${START} w`, player: 'w', catId: 'nora' };
 }
+
+/** Hits to take: any whole number from 1 up to MAX_HP. */
+export const MAX_HP = 999;
+export const clampHp = (n: number) => Math.max(1, Math.min(MAX_HP, Math.round(Number(n)) || 1));
 
 export function saveSetup(s: SandboxSetup) {
   localStorage.setItem(KEY, JSON.stringify(s));
@@ -147,7 +158,7 @@ function footprint(sq: string, size: number): string[] {
 
 /** Whether a piece's mods change the rules (a colour alone does not). */
 export function modChangesRules(m: Mods | undefined): boolean {
-  return !!m && ((m.hp ?? 1) > 1 || m.size === 2 || !!m.extra?.length);
+  return !!m && ((m.hp ?? 1) > 1 || (m.size ?? 1) > 1 || !!m.extra?.length);
 }
 
 export function hasRuleMods(mods: Record<string, Mods> | undefined): boolean {
@@ -223,7 +234,13 @@ export function pieceHtml(code: string, m: Mods | undefined, hpNow?: number): st
   const tint = m?.tint ? ` style="--tint:${m.tint};--pimg:url(&quot;${new URL(pieceUrl(code), location.href).href}&quot;)"` : '';
   const max = m?.hp ?? 1;
   const hp = hpNow ?? max;
-  const pips = max > 1 ? `<span class="hp">${Array.from({ length: max }, (_, i) => `<i class="${i < hp ? 'on' : ''}"></i>`).join('')}</span>` : '';
+  // Up to 5 hits show as dots; more show as a heart with a number.
+  const pips =
+    max <= 1
+      ? ''
+      : max <= 5
+        ? `<span class="hp">${Array.from({ length: max }, (_, i) => `<i class="${i < hp ? 'on' : ''}"></i>`).join('')}</span>`
+        : `<span class="hp num" title="${hp} of ${max} hits left">♥ ${hp < max ? `${hp}/${max}` : max}</span>`;
   const extra = m?.extra?.length ? `<span class="xm">${m.extra.map((k) => `<img src="${pieceUrl((code[0] === 'w' ? 'w' : 'b') + k.toUpperCase())}" alt="">`).join('')}</span>` : '';
   return `<span class="pc-wrap${m?.tint ? ` tinted${code[0] === 'b' ? ' tint-dark' : ''}` : ''}"${tint}><img src="${pieceUrl(code)}" alt="" draggable="false"></span>${pips}${extra}`;
 }
@@ -335,10 +352,21 @@ export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLEle
   /** Puts a piece (with its mods) at `anchor`, clearing anything under it. */
   const putPiece = (anchor: string, code: string, m?: Mods) => {
     const size = code[1] === 'K' ? 1 : (m?.size ?? 1);
-    let [f, r] = fr(anchor);
-    f = Math.min(f, 8 - size);
-    r = Math.min(r, 8 - size);
-    const a = name(f, r);
+    const [f0, r0] = fr(anchor);
+    let a = name(Math.min(f0, 8 - size), Math.min(r0, 8 - size));
+    // A big piece should not squash a king: slide it to another spot that still covers the square, if there is one.
+    if (size > 1) {
+      const cover = coverMap();
+      const hitsKing = (x: string) => footprint(x, size).some((s) => cover[s] && squares[cover[s]][1] === 'K');
+      if (hitsKing(a)) {
+        const others: string[] = [];
+        for (let f = Math.max(0, f0 - size + 1); f <= Math.min(f0, 8 - size); f++)
+          for (let r = Math.max(0, r0 - size + 1); r <= Math.min(r0, 8 - size); r++) others.push(name(f, r));
+        const free = others.filter((x) => !hitsKing(x));
+        const under = (x: string) => new Set(footprint(x, size).map((s) => cover[s]).filter(Boolean)).size;
+        if (free.length) a = free.sort((x, y) => under(x) - under(y))[0];
+      }
+    }
     for (const s of footprint(a, size)) removeAt(s);
     squares[a] = code;
     if (m && Object.keys(m).length) mods[a] = m;
@@ -369,7 +397,7 @@ export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLEle
         const [f, r] = fr(sq);
         const x = orientation === 'w' ? f : 8 - f - size;
         const y = orientation === 'w' ? 8 - r - size : r;
-        return `<div class="sb-pc ${size === 2 ? 'giant' : ''} ${drag?.from === sq && drag.moved ? 'lifted' : ''}" style="left:${x * 12.5}%;top:${y * 12.5}%;width:${size * 12.5}%;height:${size * 12.5}%">${pieceHtml(code, m)}</div>`;
+        return `<div class="sb-pc ${size > 1 ? 'giant' : ''} ${size === 3 ? 'huge' : ''} ${drag?.from === sq && drag.moved ? 'lifted' : ''}" style="left:${x * 12.5}%;top:${y * 12.5}%;width:${size * 12.5}%;height:${size * 12.5}%">${pieceHtml(code, m)}</div>`;
       })
       .join('');
   }
@@ -390,11 +418,12 @@ export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLEle
       `<div class="seg sb-cseg" data-k="${key}">${opts.map(([v, l]) => `<button data-v="${v}" class="${v === cur ? 'sel' : ''}" ${disabled ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
     box.innerHTML = `
       <header><h2>🎨 Customize</h2><button class="ghost sb-cdone">Done</button></header>
-      <div class="sb-cpiece"><div class="sb-cpv ${m.size === 2 ? 'giant' : ''}">${pieceHtml(code, m)}</div>
-        <div><b>${code[0] === 'w' ? 'White' : 'Black'} ${KIND_NAME[code[1]]}</b><small>on ${custSel}${m.size === 2 ? ` (2x2, ${footprint(custSel, 2).join(' ')})` : ''}</small></div></div>
+      <div class="sb-cpiece"><div class="sb-cpv ${(m.size ?? 1) > 1 ? 'giant' : ''}">${pieceHtml(code, m)}</div>
+        <div><b>${code[0] === 'w' ? 'White' : 'Black'} ${KIND_NAME[code[1]]}</b><small>on ${custSel}${m.size ? ` (${m.size}x${m.size}, ${footprint(custSel, m.size).join(' ')})` : ''}</small></div></div>
       ${king ? '<p class="sb-cnote">Kings stay normal (1 hit, 1x1, no extra moves) so checkmate still works. You can still colour them.</p>' : ''}
-      <div class="sb-crow"><label>Hits to take</label>${seg('hp', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], String(hp), king)}</div>
-      <div class="sb-crow"><label>Size</label>${seg('size', [['1', '1x1'], ['2', '2x2 giant']], String(m.size ?? 1), king)}</div>
+      <div class="sb-crow"><label>Hits to take</label><div class="sb-hp">${seg('hp', [['1', '1'], ['2', '2'], ['3', '3'], ['5', '5'], ['10', '10']], String(hp), king)}
+        <label class="sb-hpn" title="Any number of hits, 1 to ${MAX_HP}"><span>Any</span><input type="number" min="1" max="${MAX_HP}" step="1" inputmode="numeric" value="${hp}" ${king ? 'disabled' : ''}></label></div></div>
+      <div class="sb-crow"><label>Size</label>${seg('size', [['1', '1x1'], ['2', '2x2'], ['3', '3x3']], String(m.size ?? 1), king)}</div>
       <div class="sb-crow"><label>Colour</label><div class="sb-tints">
         <button class="sb-tint none ${m.tint ? '' : 'sel'}" data-tint="" title="No colour">∅</button>
         ${TINTS.map((t) => `<button class="sb-tint ${m.tint === t ? 'sel' : ''}" data-tint="${t}" style="background:${t}" title="${t}"></button>`).join('')}
@@ -433,7 +462,7 @@ export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLEle
       Object.entries(squares).reduce((s, [sq, p]) => {
         if (p[0] !== c) return s;
         const m = mods[sq];
-        return s + VAL[p[1]] * (m?.hp ?? 1) * (m?.size === 2 ? 2 : 1) + (m?.extra?.reduce((t, k) => t + VAL[k.toUpperCase()] / 3, 0) ?? 0);
+        return s + VAL[p[1]] * Math.min(m?.hp ?? 1, 30) * (m?.size ?? 1) + (m?.extra?.reduce((t, k) => t + VAL[k.toUpperCase()] / 3, 0) ?? 0);
       }, 0);
     const cat = catById(catId);
     const them: Color = player === 'w' ? 'b' : 'w';
@@ -618,7 +647,7 @@ export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLEle
     if (m.hp === 1) delete m.hp;
     if (!m.tint) delete m.tint;
     if (!m.extra?.length) delete m.extra;
-    if (m.size !== 2) delete m.size;
+    if (m.size !== 2 && m.size !== 3) delete m.size;
     const code = squares[custSel];
     delete squares[custSel];
     delete mods[custSel];
@@ -634,8 +663,8 @@ export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLEle
       const k = sb.closest<HTMLElement>('.sb-cseg')!.dataset.k;
       const v = Number(sb.dataset.v);
       editMods((m) => {
-        if (k === 'hp') m.hp = v;
-        else m.size = v === 2 ? 2 : undefined;
+        if (k === 'hp') m.hp = clampHp(v);
+        else m.size = v === 2 || v === 3 ? v : undefined;
       });
       sound(k === 'size' ? 'capture' : 'move');
     } else if (tint) editMods((m) => (m.tint = tint.dataset.tint || undefined));
@@ -663,6 +692,16 @@ export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLEle
   $('.sb-cust').addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.type === 'color') editMods((m) => (m.tint = t.value));
+  });
+  // Any number of hits: applied when the box is left or Enter is pressed (redrawing on each key would lose focus).
+  $('.sb-cust').addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (!t.closest('.sb-hpn') || t.value === '') return;
+    editMods((m) => (m.hp = clampHp(Number(t.value))));
+    sound('move');
+  });
+  $('.sb-cust').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.target as HTMLElement).closest('.sb-hpn')) (e.target as HTMLInputElement).blur();
   });
 
   // ---------- controls ----------
@@ -787,7 +826,7 @@ export function stateToSetup(st: CState, player: Color, catId: CatId): SandboxSe
     squares[sq] = p.color + p.kind.toUpperCase();
     const m: Mods = {};
     if (p.hp > 1) m.hp = p.hp;
-    if (p.size === 2) m.size = 2;
+    if (p.size > 1) m.size = p.size as 2 | 3;
     if (p.tint) m.tint = p.tint;
     if (p.extra.length) m.extra = [...p.extra];
     if (Object.keys(m).length) mods[sq] = m;

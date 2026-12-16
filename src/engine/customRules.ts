@@ -1,4 +1,4 @@
-// Chess with custom pieces, for the Sandbox: pieces can take several hits, be 2x2 giants, and have
+// Chess with custom pieces, for the Sandbox: pieces can take several hits, be 2x2 or 3x3 giants, and have
 // extra moves. Normal check and checkmate still decide the game (kings stay normal 1x1 one-hit pieces).
 // There is no castling or en passant in these games. Pure logic: shared by the game screen and the AI worker.
 
@@ -14,7 +14,7 @@ export interface CPiece {
   /** The piece's bottom-left square: file 0-7 (a-h), rank 0-7 (1-8). A giant also covers f+1 and r+1. */
   f: number;
   r: number;
-  size: 1 | 2;
+  size: 1 | 2 | 3;
   hp: number;
   maxHp: number;
   tint?: string;
@@ -197,7 +197,7 @@ export function status(s: CState): Status {
 /** Rough worth of a piece: its type, times its hits, more for a giant and for extra moves. */
 export function worth(p: CPiece): number {
   const base = p.kind === 'k' ? 0 : VALUE[p.kind] + p.extra.reduce((s, e) => s + VALUE[e] * 0.35, 0);
-  return base * (1 + 0.7 * (p.hp - 1)) * (p.size === 2 ? 1.8 : 1);
+  return base * (1 + 0.7 * (Math.min(p.hp, 30) - 1)) * (p.size === 3 ? 2.5 : p.size === 2 ? 1.8 : 1);
 }
 
 const SQ = 'abcdefgh';

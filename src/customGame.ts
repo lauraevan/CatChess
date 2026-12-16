@@ -1,4 +1,4 @@
-// A Sandbox game with custom pieces (extra hits, 2x2 giants, extra moves). It has its own board,
+// A Sandbox game with custom pieces (extra hits, 2x2 and 3x3 giants, extra moves). It has its own board,
 // because giants cover four squares, and the cats play it with the custom-rules brain.
 import { catById, eloLabel, roboCat, roboElo, toLine, type Cat, type CatId, type ChatEvent } from './cats';
 import { ICONS } from './icons';
@@ -46,7 +46,7 @@ function askAI(state: CState, elo: number): Promise<CMove | null> {
 
 export const modsOf = (p: CPiece): Mods => ({
   hp: p.maxHp > 1 ? p.maxHp : undefined,
-  size: p.size === 2 ? 2 : undefined,
+  size: p.size > 1 ? (p.size as 2 | 3) : undefined,
   tint: p.tint,
   extra: p.extra.length ? [...p.extra] : undefined,
 });
@@ -177,7 +177,7 @@ export class CustomGame {
     const selSq = new Set(sel ? cover(sel) : []);
     const king = s.pieces.find((p) => p.kind === 'k' && p.color === s.turn);
     const checkSq = !this.over && king && inCheck(s, s.turn) ? FILES[king.f] + (king.r + 1) : null;
-    const giant = sel?.size === 2;
+    const giant = (sel?.size ?? 1) > 1;
     const destSq = new Map<string, boolean>();
     if (!giant) for (const m of this.dests) destSq.set(FILES[m.f] + (m.r + 1), m.hits.length > 0);
     let html = '';
@@ -214,7 +214,7 @@ export class CustomGame {
         pe.innerHTML = content;
         pe.dataset.html = content;
       }
-      pe.className = `cg-pc ${p.size === 2 ? 'giant' : ''} ${this.drag?.id === p.id && this.drag.moved ? 'lifted' : ''}`;
+      pe.className = `cg-pc ${p.size > 1 ? 'giant' : ''} ${p.size === 3 ? 'huge' : ''} ${this.drag?.id === p.id && this.drag.moved ? 'lifted' : ''}`;
       const [x, y] = this.xy(p.f, p.r, p.size);
       pe.style.width = pe.style.height = `${p.size * 12.5}%`;
       pe.style.transform = `translate(${(x * 100) / p.size}%, ${(y * 100) / p.size}%)`;
@@ -231,8 +231,9 @@ export class CustomGame {
       for (const m of this.dests) {
         const d = document.createElement('div');
         d.className = `cg-dest ${m.hits.length ? 'cap' : ''}`;
-        const [x, y] = this.xy(m.f, m.r, 2);
-        d.style.cssText = `left:${x * 12.5}%;top:${y * 12.5}%;width:25%;height:25%`;
+        const n = sel!.size;
+        const [x, y] = this.xy(m.f, m.r, n);
+        d.style.cssText = `left:${x * 12.5}%;top:${y * 12.5}%;width:${n * 12.5}%;height:${n * 12.5}%`;
         layer.append(d);
       }
     this.renderBars();
@@ -333,7 +334,7 @@ export class CustomGame {
     if (!p || p.color !== this.player) return;
     if (this.selected !== p.id) this.select(p);
     const ghost = document.createElement('div');
-    ghost.className = `cg-ghost ${p.size === 2 ? 'giant' : ''}`;
+    ghost.className = `cg-ghost ${p.size > 1 ? 'giant' : ''} ${p.size === 3 ? 'huge' : ''}`;
     ghost.innerHTML = pieceHtml(p.color + p.kind.toUpperCase(), modsOf(p), p.hp);
     const cell = this.$('.cg-board').getBoundingClientRect().width / 8;
     ghost.style.width = ghost.style.height = `${cell * p.size}px`;
