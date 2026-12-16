@@ -1205,13 +1205,13 @@ export class GameScreen {
           <div class="result-top">
             <button class="x" title="Close">×</button>
             <div class="result-head">${result === 'w' ? ICONS.trophy : ''}${head}</div>
-            <div class="result-why">${why}</div>
+            <div class="result-why">${why}${this.tc ? ` · ${tcName(this.tc)}` : ''}</div>
           </div>
           <div class="result-body">
             <div class="versus">
-              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>${escapeText(playerName())}</span></div>
+              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>${escapeText(playerName())}</span>${this.tc ? `<b class="vs-clock">⏱ ${fmtClock(this.timeLeft(this.player))}</b>` : ''}</div>
               <span class="vs">vs</span>
-              <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span></div>
+              <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span>${this.tc ? `<b class="vs-clock">⏱ ${fmtClock(this.timeLeft(this.player === 'w' ? 'b' : 'w'))}</b>` : ''}</div>
             </div>
             <div class="robo-note">Sandbox game: just for fun, no stars</div>
             <div class="review-box"></div>
@@ -1588,13 +1588,13 @@ export class GameScreen {
           <div class="result-top">
             <button class="x" title="Close">×</button>
             <div class="result-head">${icon}${head}</div>
-            <div class="result-why">${why}</div>
+            <div class="result-why">${why}${this.tc ? ` · ${tcName(this.tc)}` : ''}</div>
           </div>
           <div class="result-body">
             <div class="versus">
-              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>${escapeText(playerName())}</span></div>
+              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>${escapeText(playerName())}</span>${this.tc ? `<b class="vs-clock">⏱ ${fmtClock(this.timeLeft(this.player))}</b>` : ''}</div>
               <span class="vs">vs</span>
-              <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span></div>
+              <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span>${this.tc ? `<b class="vs-clock">⏱ ${fmtClock(this.timeLeft(this.player === 'w' ? 'b' : 'w'))}</b>` : ''}</div>
             </div>
             ${c.id === 'robo' ? `<div class="robo-note">Robo Cat set to ${eloLabel(c.elo)}</div>` : this.vis ? `<div class="robo-note">Visualization game: just for practice (no stars)</div>` : `<div class="stars">${starRow}</div>`}
             ${this.tookBack && c.id !== 'robo' && !this.vis ? `<div class="tb-note">↶ Takeback used: no stars from this game</div>` : ''}

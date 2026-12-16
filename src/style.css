@@ -1488,3 +1488,4 @@ body:has(.theme-meme) { background: radial-gradient(ellipse at top, #1a1f4d, #0b
 .coachbar { grid-template-columns: 46px minmax(0, 1fr); align-items: start; }
 .coachbar .cb-hint { grid-column: 1 / -1; width: 100%; display: flex; align-items: center; gap: 6px; }
 .cb-text { font-size: 13.5px; }
+.vs-clock { display: block; margin-top: 4px; font: 800 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); font-variant-numeric: tabular-nums; }
