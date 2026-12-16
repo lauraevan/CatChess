@@ -1,7 +1,7 @@
 // The game screen: board, player bars, the cat's speech bubble, move list and game-over flow.
 import { Chess, type Move } from 'chess.js';
 import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
-import { catById, eloLabel, HEAD_PHOTOS, LADDER, roboCat, roboElo, toLine, visCat, type VisLevel, type Cat, type CatId, type ChatEvent, type Line } from './cats';
+import { catById, eloLabel, EVENT_CATS, isEventCat, HEAD_PHOTOS, LADDER, roboCat, roboElo, toLine, visCat, type VisLevel, type Cat, type CatId, type ChatEvent, type Line } from './cats';
 import { chooseMove, MATE_SCORE, type Decision } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
@@ -106,7 +106,7 @@ export class GameScreen {
     this.cat = catId === 'robo' ? roboCat(replay?.elo ?? roboElo()) : vis ? visCat(catId, vis) : catById(catId);
     this.player = color;
     this.el = document.createElement('div');
-    this.el.className = `screen game ${this.cat.id} ${vis ? `vis-game vis-${vis}` : ''} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''} ${sandbox ? 'sandbox-game' : ''}`;
+    this.el.className = `screen game ${this.cat.id} ${vis ? `vis-game vis-${vis}` : ''} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''} ${isEventCat(this.cat.id) ? 'theme-meme' : ''} ${sandbox ? 'sandbox-game' : ''}`;
     this.el.innerHTML = this.template();
     this.board = new Board(this.$('.board-wrap'), {
       destinations: (from) => this.destinations(from),
@@ -1327,7 +1327,9 @@ export class GameScreen {
     const suggest = next
       ? null
       : result === 'w'
-        ? (LADDER.map(catById).find((x) => x.id !== c.id && progress.isUnlocked(x.id) && !progress.isBeaten(x.id)) ??
+        ? isEventCat(c.id)
+          ? null
+          : (LADDER.map(catById).find((x) => x.id !== c.id && progress.isUnlocked(x.id) && !progress.isBeaten(x.id)) ??
           LADDER.map(catById).find((x) => x.id !== c.id && progress.isUnlocked(x.id) && progress.stars(x.id).length < 3) ??
           null)
         : null;
@@ -1360,16 +1362,18 @@ export class GameScreen {
             </div>
             ${c.id === 'robo' ? `<div class="robo-note">Robo Cat set to ${eloLabel(c.elo)}</div>` : this.vis ? `<div class="robo-note">Visualization game: just for practice (no stars)</div>` : `<div class="stars">${starRow}</div>`}
             ${this.tookBack && c.id !== 'robo' && !this.vis ? `<div class="tb-note">↶ Takeback used: no stars from this game</div>` : ''}
-            ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${progress.totalStars()} of ${LADDER.length * 3}</div>` : ''}
+            ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${isEventCat(c.id) ? `${progress.eventStars()} of ${EVENT_CATS.length * 3} event stars` : `${progress.totalStars()} of ${LADDER.length * 3}`}</div>` : ''}
             ${streakText}
             ${
-              next
+              next && isEventCat(next.id)
+                ? `<div class="unlock meme"><img src="${next.avatar}" alt=""><div><div class="ul-title">Meme cat unlocked!</div><div class="ul-name">${next.name} (${next.elo})</div></div></div>`
+                : next
                 ? `<div class="unlock"><img src="${next.avatar}" alt=""><div><div class="ul-title">All four cats beaten. Something stirs…</div><div class="ul-name">??? (????)</div></div></div>`
                 : ''
             }
             <div class="review-box"></div>
             <div class="result-actions">
-              ${next ? `<button class="primary big next">Face what stirs</button>` : ''}
+              ${next ? `<button class="primary big next">${isEventCat(next.id) ? `Play ${next.name}` : 'Face what stirs'}</button>` : ''}
               <button class="${next ? 'ghost' : 'primary big'} review" ${this.review ? '' : 'disabled'}>${ICONS.star}Game Review</button>
               ${suggest ? `<button class="ghost next">Next: ${suggest.name} (${suggest.elo})</button>` : ''}
               <div class="ra-row">

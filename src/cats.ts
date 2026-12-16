@@ -1,6 +1,6 @@
 import type { Style } from './engine/brain';
 
-export type CatId = 'toy' | 'sleepy' | 'nora' | 'babyeric' | 'sonnyjr' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo';
+export type CatId = 'toy' | 'sleepy' | 'nora' | 'babyeric' | 'sonnyjr' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo' | 'polite' | 'bigeyes' | 'oiia' | 'nyan';
 export type HeadId = 'nora' | 'lance' | 'eric';
 
 /** Things that make a cat talk during a game. */
@@ -398,9 +398,134 @@ export const CATS: Cat[] = [
       resign: ['Resignation accepted. Wise, for a human.'],
     },
   },
+  // ---------- Meme Cat Event (limited time) ----------
+  {
+    id: 'polite',
+    name: 'Polite Cat',
+    elo: 500,
+    photo: p('polite'),
+    avatar: p('polite'),
+    tagline: 'Smiles. Apologises. Takes your queen anyway.',
+    bio: 'Polite Cat has the best manners on the internet. It says please before every capture and thank you after every checkmate. The smile never moves. Not once.',
+    style: roboStyle(500),
+    backup: { kind: 'attention', depth: 6, notice: 0.21, noticeSalient: 0.55, temperature: 60 },
+    fur: ['#f4efe9', '#2b2622'],
+    think: [1800, 4200],
+    lines: {
+      intro: ['oh! hello. how lovely to meet you. :)', 'may i play the black pieces? oh, either is fine. :)'],
+      start: ['after you. :)', 'good luck. i mean it. :)'],
+      catCapture: ['pardon me, i will take that. :)', 'so sorry. that one is mine now. :)', 'thank you for the piece. :)'],
+      playerCapture: ['oh! well played. :)', 'that is quite alright. :)', 'very kind of you to take that. :)'],
+      catCheck: ['excuse me, your king is in check. :)', 'sorry to bother your king. :)'],
+      playerCheck: ['oh my. :)', 'how rude. (that is a joke) :)'],
+      playerBlunder: ['are you sure? i would hate to take advantage. :)', 'oh dear. :)'],
+      catBlunder: ['oops. my apologies. :)', 'i am so sorry, that was silly of me. :)'],
+      catWinning: ['i hope you are still having fun. :)', 'this is going rather nicely. :)'],
+      catLosing: ['you are very good at this. :)', 'oh no. :) :) :)'],
+      idle: ['take all the time you need. :)', 'no rush at all. :)'],
+      win: ['checkmate. thank you for the lovely game. :)', 'good game! sorry! :)'],
+      lose: ['congratulations! you were wonderful. :)', 'well deserved. :) (the smile is real)'],
+      draw: ['a draw! how polite of us both. :)'],
+      resign: ['oh, you are leaving? thank you for playing. :)'],
+    },
+  },
+  {
+    id: 'bigeyes',
+    name: 'Big Eyes',
+    elo: 850,
+    photo: p('bigeyes'),
+    avatar: p('bigeyes'),
+    tagline: 'Has never blinked. Sees every move. Says very little.',
+    bio: 'Big Eyes sits perfectly still with its paws folded and stares at the board. And at you. Mostly at you. It notices everything, which is unsettling.',
+    style: roboStyle(850),
+    backup: { kind: 'elo', elo: 1320, movetimeMs: 400 },
+    fur: ['#c9a77d'],
+    think: [2200, 5000],
+    lines: {
+      intro: ['...', 'i see you.'],
+      start: ['*stares*', '...ok.'],
+      catCapture: ['mine.', '*stares at the piece*', 'i saw that.'],
+      playerCapture: ['...', '*eyes get bigger*', 'oh.'],
+      catCheck: ['check.', '*stares at your king*'],
+      playerCheck: ['!!', '*pupils go huge*'],
+      playerBlunder: ['i saw that.', '*stares harder*'],
+      catBlunder: ['*does not blink*', 'that was on purpose. (it was not)'],
+      catWinning: ['*stares smugly*', 'i see everything.'],
+      catLosing: ['*eyes get even bigger*', '...why.'],
+      idle: ['*stares*', 'i am still looking at you.', '...'],
+      win: ['*slow, slow stare*', 'i saw it coming.'],
+      lose: ['*stares in disbelief*', '...good game.'],
+      draw: ['...', '*stares at the board*'],
+      resign: ['*watches you leave*'],
+    },
+  },
+  {
+    id: 'oiia',
+    name: 'Spinning Cat',
+    elo: 1150,
+    photo: `${BASE}cats/oiia.gif`,
+    avatar: `${BASE}cats/oiia.gif`,
+    tagline: 'Stands still. Then spins. Then spins more.',
+    bio: 'Spinning Cat seems normal for about two seconds. Then it spins. Nobody knows why. Its chess is surprisingly solid between spins, so do not get distracted.',
+    style: roboStyle(1150),
+    backup: { kind: 'elo', elo: 1320, movetimeMs: 500 },
+    fur: ['#7d756c'],
+    think: [1500, 3800],
+    lines: {
+      intro: ['oiia oiia', '*stands still* ...*SPINS*'],
+      start: ['OIIAOIIA', '*spinning intensifies*'],
+      catCapture: ['oiiaaaa', '*spins with your piece*', 'OIIA!!'],
+      playerCapture: ['*stops spinning*', 'o...iia?'],
+      catCheck: ['OIIA OIIA (check)', '*spins around your king*'],
+      playerCheck: ['*dizzy*', 'oi-'],
+      playerBlunder: ['OIIAOIIAOIIA', '*victory spin*'],
+      catBlunder: ['*spun too much*', 'oiia... oops'],
+      catWinning: ['*spins faster*', 'oiia oiia oiia'],
+      catLosing: ['*spins sadly*', 'o i i a'],
+      idle: ['*spins while waiting*', 'oiia?'],
+      win: ['OIIAOIIAOIIAOIIA', '*the spin of champions*'],
+      lose: ['*stops. stares. spins away.*', 'oiia... gg'],
+      draw: ['*half spin*'],
+      resign: ['*spins in your honour*'],
+    },
+  },
+  {
+    id: 'nyan',
+    name: 'Nyan Cat',
+    elo: 1500,
+    photo: p('nyan'),
+    avatar: p('nyan'),
+    tagline: 'Half cat, half toaster pastry, all rainbow. The event boss.',
+    bio: 'Nyan Cat flies through space leaving a rainbow behind it, and it plays chess the same way: fast, bright and never stopping. Beat the other three meme cats to face it.',
+    style: roboStyle(1500),
+    backup: { kind: 'elo', elo: 1500, movetimeMs: 700 },
+    fur: ['#9a9a9a'],
+    think: [900, 2400],
+    lines: {
+      intro: ['nyan nyan nyan nyan nyan', 'you made it to space! nyan~'],
+      start: ['NYAN NYAN NYAN 🌈', 'rainbow mode: ON'],
+      catCapture: ['nyan! 🌈', '*leaves a rainbow over your piece*', 'nom (it tastes like strawberry)'],
+      playerCapture: ['nya?!', 'my sprinkles!!'],
+      catCheck: ['nyan nyan CHECK', '🌈 check 🌈'],
+      playerCheck: ['nyaaaa!', '*rainbow wobbles*'],
+      playerBlunder: ['nyan~ thank you!', '*happy rainbow*'],
+      catBlunder: ['*crashes into a star*', 'nya... oops'],
+      catWinning: ['nyan nyan nyan nyan', 'the rainbow is getting longer!'],
+      catLosing: ['*rainbow flickers*', 'nya...'],
+      idle: ['nyan nyan nyan (waiting)', '*flies in place*'],
+      win: ['NYAN NYAN NYAN NYAN 🌈🌈🌈', 'see you in space! nyan~'],
+      lose: ['*rainbow fades*... gg nyan', 'you beat the rainbow! wow!'],
+      draw: ['a rainbow draw! nyan~'],
+      resign: ['nyan bye!'],
+    },
+  },
 ];
 
 export const LADDER: CatId[] = ['toy', 'sleepy', 'nora', 'babyeric', 'lance', 'sonnyjr', 'eric', 'sonny', 'hydra'];
+
+/** The Meme Cat Event's cats, in the order they unlock. */
+export const EVENT_CATS: CatId[] = ['polite', 'bigeyes', 'oiia', 'nyan'];
+export const isEventCat = (id: CatId) => EVENT_CATS.includes(id);
 
 export function catById(id: CatId): Cat {
   return CATS.find((c) => c.id === id)!;

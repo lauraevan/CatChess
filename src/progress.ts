@@ -1,4 +1,5 @@
-import { LADDER, type CatId, type VisLevel } from './cats';
+import { EVENT_CATS, LADDER, type CatId, type VisLevel } from './cats';
+import { eventActive, eventPrev } from './event';
 
 export interface Record3 {
   w: number;
@@ -85,8 +86,15 @@ export const GUARDS = LADDER.filter((id) => id !== 'hydra' && !WARMUPS.includes(
 
 /** Every cat is open from the start; the Hydra wakes once all four are beaten. */
 export function isUnlocked(id: CatId) {
+  if (EVENT_CATS.includes(id)) {
+    const prev = eventPrev(id);
+    return eventActive() && (!prev || isBeaten(prev));
+  }
   return id !== 'hydra' || GUARDS.every(isBeaten);
 }
+
+/** Event cats beaten so far. */
+export const eventBeaten = () => EVENT_CATS.filter(isBeaten).length;
 
 export function guardsBeaten() {
   return GUARDS.filter(isBeaten).length;
@@ -97,6 +105,7 @@ export function stars(id: CatId): Star[] {
 }
 
 export const maxStars = () => LADDER.length * 3;
+export const eventStars = () => EVENT_CATS.reduce((n, id) => n + stars(id).length, 0);
 
 export function totalStars() {
   return LADDER.reduce((n, id) => n + stars(id).length, 0);
@@ -121,6 +130,8 @@ export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b
     return { unlocked: null, newStars: [], streak: state.streak, bestStreak: state.bestStreak };
   }
   const wasLocked = !isUnlocked('hydra');
+  const nextEvent = EVENT_CATS[EVENT_CATS.indexOf(id) + 1] as CatId | undefined;
+  const eventWasLocked = !!nextEvent && !isUnlocked(nextEvent);
   const newStars: Star[] = [];
   if (result === 'w') {
     if (!isBeaten(id)) state.beaten.push(id);
@@ -136,7 +147,7 @@ export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b
     state.streak = 0;
   }
   save();
-  const unlocked = wasLocked && isUnlocked('hydra') ? 'hydra' : null;
+  const unlocked = wasLocked && isUnlocked('hydra') ? 'hydra' : eventWasLocked && isUnlocked(nextEvent!) ? nextEvent! : null;
   return { unlocked, newStars, streak: state.streak, bestStreak: state.bestStreak };
 }
 

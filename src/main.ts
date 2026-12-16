@@ -1,6 +1,6 @@
 import './style.css';
 import '@fontsource-variable/nunito';
-import { CATS, catById, eloLabel, HEAD_PHOTOS, LADDER, ROBO_MAX, roboCat, roboElo, setRoboElo, toLine, VIS_CATS, VIS_LEVELS, visCat, visLevel, type CatId, type VisLevel } from './cats';
+import { CATS, catById, eloLabel, EVENT_CATS, isEventCat, HEAD_PHOTOS, LADDER, ROBO_MAX, roboCat, roboElo, setRoboElo, toLine, VIS_CATS, VIS_LEVELS, visCat, visLevel, type CatId, type VisLevel } from './cats';
 import { GameScreen } from './game';
 import * as progress from './progress';
 import { play as sound } from './sound';
@@ -14,6 +14,7 @@ import { renderCoachPage } from './coachPage';
 import { renderSettingsPage } from './settingsPage';
 import { hasRuleMods, renderSandbox, saveSetup, setupState, stateToSetup, tintsOf, type SandboxSetup } from './sandbox';
 import { CustomGame } from './customGame';
+import { eventActive, eventPrev, EVENT_NAME, timeLeftLabel } from './event';
 import { ACHIEVEMENTS, unlocked as unlockedAwards } from './achievements';
 
 /** The Awards page: every achievement, earned ones in colour with the date. */
@@ -150,7 +151,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /** The cat to show when none is named: the last one picked, else the first one not yet beaten. */
 function defaultCat(): CatId {
   const last = localStorage.getItem('catchess.lastCat') as CatId | null;
-  if (last && CATS.some((c) => c.id === last)) return last;
+  if (last && CATS.some((c) => c.id === last) && (!isEventCat(last) || progress.isUnlocked(last))) return last;
   return LADDER.find((id) => id !== 'hydra' && !progress.isBeaten(id)) ?? (progress.isUnlocked('hydra') ? 'hydra' : progress.GUARDS[0]);
 }
 
@@ -183,6 +184,15 @@ function renderPlay(selected: CatId = defaultCat()) {
           <div class="bp-name"></div>
           <div class="bp-bio"></div>
           <div class="bp-extra"></div>
+          ${
+            eventActive()
+              ? `<div class="bp-group meme-event">
+            <div class="me-banner"><div class="me-title"><span class="me-rb"></span>${EVENT_NAME}</div><div class="me-sub"><b class="me-left">${timeLeftLabel()}</b> · ${progress.eventBeaten()} of ${EVENT_CATS.length} beaten · ${progress.eventStars()}★</div></div>
+            <div class="bp-grid memegrid"></div>
+            <div class="me-note">Limited time! Beat each meme cat to unlock the next. Their games are played on the space board.</div>
+          </div>`
+              : ''
+          }
           <div class="bp-group">
             <div class="bp-gtitle">Warm-ups &amp; Kittens <small>just for fun and stars</small></div>
             <div class="bp-grid guards warm"></div>
@@ -245,6 +255,12 @@ function renderPlay(selected: CatId = defaultCat()) {
   progress.WARMUPS.forEach((id) => $('.guards.warm').append(tile(id)));
   progress.GUARDS.forEach((id) => $('.guards.main').append(tile(id)));
   $('.bossgrid').append(tile('hydra'));
+  if (eventActive()) EVENT_CATS.forEach((id) => $('.memegrid').append(tile(id)));
+  const leftTimer = window.setInterval(() => {
+    const t = el.querySelector('.me-left');
+    if (!el.isConnected) return clearInterval(leftTimer);
+    if (t) t.textContent = timeLeftLabel();
+  }, 60000);
   $('.practice').append(tile('robo'));
   // Visualization: each cat in a row, from eyes open to blindfolded.
   for (const id of VIS_CATS) {
@@ -347,6 +363,7 @@ function renderPlay(selected: CatId = defaultCat()) {
     if (location.hash.slice(1) !== id && (location.hash.slice(1) !== '' || byClick)) window.history.replaceState(null, '', '#' + id);
     const hidden = id === 'hydra' && !unlocked;
     el.classList.toggle('theme-hydra', id === 'hydra' && unlocked);
+    el.classList.toggle('theme-meme', isEventCat(id));
     for (const x of CATS) el.classList.toggle(x.id, x.id === id && !hidden);
     el.querySelectorAll<HTMLElement>('.bt').forEach((b) => b.classList.toggle('sel', b.dataset.id === id && (b.dataset.vis ?? null) === vis));
     el.classList.toggle('vis-sel', !!vis);
@@ -354,7 +371,7 @@ function renderPlay(selected: CatId = defaultCat()) {
     $('.bp-av').classList.toggle('locked', !unlocked);
     $('.bp-name').innerHTML = hidden
       ? `??? <span class="elo">????</span>`
-      : `${c.name} <span class="elo">${eloLabel(c.elo)}</span>${id === 'hydra' ? '<span class="boss">FINAL BOSS</span>' : ''}`;
+      : `${c.name} <span class="elo">${eloLabel(c.elo)}</span>${id === 'hydra' ? '<span class="boss">FINAL BOSS</span>' : id === 'nyan' ? '<span class="boss meme">EVENT BOSS</span>' : isEventCat(id) ? '<span class="boss meme">EVENT</span>' : ''}`;
     $('.bp-bio').textContent = hidden ? 'Something waits at the top of the ladder. Beat all four house cats to wake it.' : c.bio;
     $('.bp-extra').innerHTML = id === 'robo'
       ? roboControls(c.elo)
@@ -362,6 +379,8 @@ function renderPlay(selected: CatId = defaultCat()) {
       ? `<div class="vis-ctl"><div class="vis-steps">${VIS_LEVELS.map((L, i) => `<i class="${L.id === vis ? 'on' : VIS_LEVELS.findIndex((x) => x.id === vis) > i ? 'done' : ''}"></i>`).join('')}</div><div class="vis-note"><b>Step ${VIS_LEVELS.findIndex((x) => x.id === vis) + 1} of 4.</b> ${visLevel(vis).how} Hold Peek in a game to look for a moment. Just for practice: no stars.</div></div>`
       : unlocked
       ? `<div class="goals">${progress.STARS.map((st) => `<span class="${progress.stars(id).includes(st.id) ? 'on' : ''}">★ ${st.label}</span>`).join('')}</div>`
+      : isEventCat(id)
+      ? `<div class="lockrow meme"><small>${eventActive() ? `Beat ${catById(eventPrev(id)!).name} to unlock.` : 'The Meme Cat Event has ended. Thanks for playing!'}</small></div>`
       : `<div class="lockrow"><div class="lockbar"><i style="width:${(100 * guardsDone) / progress.GUARDS.length}%"></i></div><small>${guardsDone} / ${progress.GUARDS.length}</small></div>`;
     $<HTMLImageElement>('.pbar.opp .pav').src = hidden ? catById(id).avatar : c.avatar;
     // The preview board shows what the step hides (the cat plays the top side).
@@ -521,7 +540,7 @@ function renderStats() {
   const best = reviewed.length ? Math.max(...reviewed.map((g) => g.accuracy![g.color])) : null;
   const totals: Record<string, number> = {};
   for (const g of reviewed) for (const k of CLASS_ORDER) totals[k] = (totals[k] ?? 0) + (g.counts?.mine[k] ?? 0);
-  const everyone: CatId[] = [...LADDER, 'robo'];
+  const everyone: CatId[] = [...LADDER, ...EVENT_CATS.filter((id) => eventActive() || progress.record(id).w + progress.record(id).l + progress.record(id).d > 0), 'robo'];
   const wins = everyone.reduce((s, id) => s + progress.record(id).w, 0);
   const played = everyone.reduce((s, id) => s + progress.record(id).w + progress.record(id).l + progress.record(id).d, 0);
   const st = progress.streak();
@@ -531,7 +550,7 @@ function renderStats() {
     const c = catById(id);
     const r = progress.record(id);
     const n = r.w + r.l + r.d;
-    const locked = !progress.isUnlocked(id);
+    const locked = !progress.isUnlocked(id) && !isEventCat(id);
     const stars = progress.STARS.map((s) => `<b class="${progress.stars(id).includes(s.id) ? 'on' : ''}" title="${s.label}">★</b>`).join('');
     return `<div class="crow ${id} ${locked ? 'locked' : ''}">
       <img class="hav" src="${c.avatar}" alt="">

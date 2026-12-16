@@ -19,6 +19,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'sleepy', name: 'Lights Out', desc: 'Beat Sleepy Nora.', icon: '💤', tier: 'bronze' },
   { id: 'kittens', name: 'Kitten Wrangler', desc: 'Beat Baby Eric and Sonny Jr.', icon: '🍼', tier: 'silver' },
   { id: 'guards', name: 'Guard Duty', desc: 'Beat all four Hydra guards.', icon: '🛡️', tier: 'silver' },
+  { id: 'polite', name: 'Pardon Me', desc: 'Beat Polite Cat in the Meme Cat Event.', icon: '🙂', tier: 'bronze' },
+  { id: 'meme-lord', name: 'Meme Lord', desc: 'Beat Nyan Cat, the Meme Cat Event boss.', icon: '🌈', tier: 'gold' },
   { id: 'hydra', name: 'Hydra Slayer', desc: 'Beat the Hydra.', icon: '🐉', tier: 'gold' },
   { id: 'robo-1500', name: 'Robot Uprising', desc: 'Beat Robo Cat set to 1500 or more.', icon: '🤖', tier: 'silver' },
   { id: 'robo-2000', name: 'Machine Breaker', desc: 'Beat Robo Cat set to 2000 or more.', icon: '⚡', tier: 'gold' },
@@ -87,6 +89,8 @@ export function onGameEnd(f: GameFacts) {
     if (progress.isBeaten('babyeric') && progress.isBeaten('sonnyjr')) ids.push('kittens');
     if (progress.GUARDS.every(progress.isBeaten)) ids.push('guards');
     if (f.catId === 'hydra') ids.push('hydra');
+    if (f.catId === 'polite') ids.push('polite');
+    if (f.catId === 'nyan') ids.push('meme-lord');
     if (f.catId === 'robo' && (f.roboElo ?? 0) >= 1500) ids.push('robo-1500');
     if (f.catId === 'robo' && (f.roboElo ?? 0) >= 2000) ids.push('robo-2000');
     if (f.color === 'b') ids.push('black');

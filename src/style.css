@@ -1384,3 +1384,41 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
 .game .actions .peek.on { background: var(--amber); color: #2a1d12; }
 /* Winking cats: the pieces fade a few seconds after each move. */
 .board.vis-gone .piece:not(.dragging) { opacity: 0; transition: opacity 1.2s ease-in; }
+
+/* ---------- Meme Cat Event ---------- */
+.meme-event { flex: none; margin: 4px 0 6px; padding: 10px; border-radius: 14px; background: linear-gradient(160deg, #10183d, #1d1046 70%, #2a0f3c); border: 1px solid rgba(255,255,255,.08); position: relative; overflow: hidden; }
+.meme-event::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background-image: radial-gradient(1.5px 1.5px at 12% 20%, #fff 60%, transparent), radial-gradient(1px 1px at 70% 12%, #fff 60%, transparent),
+    radial-gradient(1.5px 1.5px at 88% 64%, #fff 60%, transparent), radial-gradient(1px 1px at 35% 82%, #fff 60%, transparent), radial-gradient(1px 1px at 52% 40%, #fff 60%, transparent); }
+.me-banner { position: relative; margin-bottom: 8px; }
+.me-title { font-weight: 900; font-size: 17px; color: #fff; display: flex; align-items: center; gap: 8px; }
+.me-rb { width: 26px; height: 14px; border-radius: 3px; flex: none; background: linear-gradient(#ff4d4d 0 17%, #ff9a2e 17% 33%, #ffe53b 33% 50%, #3ddc6b 50% 67%, #2fa7ff 67% 83%, #8e5cff 83%); animation: me-wave 1.2s ease-in-out infinite; }
+@keyframes me-wave { 50% { transform: translateY(-2px) skewX(-8deg); } }
+.me-sub { color: #c9c6ef; font-size: 12px; font-weight: 600; margin-top: 2px; }
+.me-sub b { color: #ffd84d; }
+.meme-event .bp-grid { position: relative; }
+.meme-event .bt { background: rgba(255,255,255,.06); }
+.meme-event .bt.sel { box-shadow: 0 0 0 2px #ff7ad9, 0 0 14px rgba(255,122,217,.45); }
+.meme-event .bt-name, .meme-event .bt-elo { color: #f1eeff; }
+.me-note { position: relative; color: #b8b4e6; font-size: 11.5px; margin-top: 8px; line-height: 1.35; }
+.boss.meme { background: linear-gradient(90deg, #ff6b6b, #ffb84d, #ffe94d, #5ce08a, #4db8ff, #a77bff); color: #1b1030; margin-left: 6px; }
+.lockrow.meme small { color: #c9a7ff; }
+.unlock.meme { background: linear-gradient(90deg, rgba(255,107,107,.18), rgba(77,184,255,.18), rgba(167,123,255,.18)); }
+
+/* The space board: frosted poptart squares and starry night squares in a rainbow frame. */
+.theme-meme { --light-sq: #ffc6e5; --dark-sq: #1b2b63; --last: rgba(255, 233, 77, .5); --accent: #ff6fc8; --accent-dark: #c03d93; }
+body:has(.theme-meme) { background: radial-gradient(ellipse at top, #1a1f4d, #0b0d22 70%); }
+.theme-meme .sq.light { background-color: var(--light-sq);
+  background-image: radial-gradient(circle at 22% 30%, #ff5fa2 0 3%, transparent 3.5%), radial-gradient(circle at 70% 24%, #8f6bff 0 3%, transparent 3.5%),
+    radial-gradient(circle at 46% 72%, #39c8ff 0 3%, transparent 3.5%), radial-gradient(circle at 80% 78%, #ff5fa2 0 3%, transparent 3.5%); }
+.theme-meme .sq.dark { background-color: var(--dark-sq);
+  background-image: radial-gradient(circle at 25% 25%, #fff 0 1.6%, transparent 2.2%), radial-gradient(circle at 72% 60%, rgba(255,255,255,.8) 0 1.2%, transparent 1.8%),
+    radial-gradient(circle at 40% 82%, rgba(255,255,255,.6) 0 1%, transparent 1.6%); }
+.theme-meme .sq.light span { color: #b2306f; }
+.theme-meme .sq.dark span { color: #ffc6e5; }
+.theme-meme .board { box-shadow: 0 0 0 2px #0b0d22, 0 26px 60px rgba(0,0,0,.6); }
+.theme-meme .board-wrap { position: relative; isolation: isolate; }
+.theme-meme .board-wrap::before { content: ''; position: absolute; inset: -7px; border-radius: 10px; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, #ff4d4d, #ff9a2e, #ffe53b, #3ddc6b, #2fa7ff, #8e5cff, #ff4d4d); background-size: 200% 100%; animation: me-slide 6s linear infinite; }
+@keyframes me-slide { to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .theme-meme .board-wrap::before, .me-rb { animation: none; } }

@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { catById, eloLabel, LADDER, ROBO_MAX, roboElo, setRoboElo, type CatId } from './cats';
+import { catById, eloLabel, EVENT_CATS, LADDER, ROBO_MAX, roboElo, setRoboElo, type CatId } from './cats';
 import * as progress from './progress';
 import { boardPieceUrl, pieceUrl, type Blindfold } from './settings';
 import { ICONS } from './icons';
@@ -26,7 +26,7 @@ export interface SandboxSetup {
 }
 
 const KEY = 'catchess.sandbox.v1';
-const SHORT: Partial<Record<CatId, string>> = { toy: 'Cat Toy', sleepy: 'Sleepy', babyeric: 'Baby Eric', sonnyjr: 'Sonny Jr.', robo: 'Robo' };
+const SHORT: Partial<Record<CatId, string>> = { polite: 'Polite', bigeyes: 'Big Eyes', oiia: 'Spinning', nyan: 'Nyan', toy: 'Cat Toy', sleepy: 'Sleepy', babyeric: 'Baby Eric', sonnyjr: 'Sonny Jr.', robo: 'Robo' };
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 const FILES = 'abcdefgh';
 const KIND_NAME: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };
@@ -75,7 +75,7 @@ export function saveSetup(s: SandboxSetup) {
 
 /** Cats you can play in the sandbox: every one you have unlocked, plus Robo Cat. */
 function sandboxCats(): CatId[] {
-  return [...LADDER.filter((id) => progress.isUnlocked(id)), 'robo'];
+  return [...LADDER.filter((id) => progress.isUnlocked(id)), ...EVENT_CATS.filter((id) => progress.isUnlocked(id)), 'robo'];
 }
 
 /** Placement → square map. */
