@@ -23,9 +23,10 @@ const FILES = 'abcdefgh';
 /** Fun starting points, written as if you are White (flipped when you play Black). */
 const PRESETS: { id: string; name: string; desc: string; place: string; turn: Color }[] = [
   { id: 'start', name: 'Normal game', desc: 'The usual setup', place: START, turn: 'w' },
-  { id: 'queens', name: 'Queen army', desc: 'Seven queens vs a whole army', place: 'rnbqkbnr/pppppppp/8/8/8/8/8/QQQQKQQQ', turn: 'w' },
-  { id: 'revenge', name: "Cats' revenge", desc: 'Now the cat has the queens', place: 'qqqqkqqq/8/8/8/8/8/PPPPPPPP/RNBQKBNR', turn: 'w' },
-  { id: 'knights', name: 'Knight party', desc: 'Seven knights and three pawns', place: 'rnbqkbnr/pppppppp/8/8/8/8/3PPP2/NNNNKNNN', turn: 'w' },
+  { id: 'queens', name: 'Queen army', desc: 'Your whole back row is queens', place: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/QQQQKQQQ', turn: 'w' },
+  { id: 'revenge', name: "Cats' revenge", desc: 'Now the cat has the queens', place: 'qqqqkqqq/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR', turn: 'w' },
+  { id: 'knights', name: 'Knight party', desc: 'Eight knights vs a normal army', place: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/NNNNKNNN', turn: 'w' },
+  { id: 'double', name: 'Double army', desc: 'Two full armies each. Chaos.', place: 'rnbqkbnr/pppppppp/rnbqqbnr/pppppppp/PPPPPPPP/RNBQQBNR/PPPPPPPP/RNBQKBNR', turn: 'w' },
   { id: 'nobacks', name: 'No back row', desc: 'The cat lost its back pieces', place: '4k3/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR', turn: 'w' },
   { id: 'pawns', name: 'Pawn war', desc: 'Kings and pawns only', place: '4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3', turn: 'w' },
   { id: 'mate', name: 'Finish it', desc: 'Mate in 1. Can you see it?', place: 'k7/8/1K6/8/8/8/7Q/8', turn: 'w' },
@@ -119,21 +120,6 @@ export function checkPosition(sq: Record<string, string>, turn: Color): { fen: s
   }
   if (Object.entries(sq).some(([s, p]) => p[1] === 'P' && (s[1] === '1' || s[1] === '8'))) {
     return { fen, error: 'Pawns cannot stand on the first or last row.' };
-  }
-  // The cats' brains (Stockfish) only accept pieces a pawn could have become: every extra
-  // queen, rook, bishop or knight needs a missing pawn of that colour.
-  for (const side of ['w', 'b'] as const) {
-    const pawns = n(side + 'P');
-    const name = side === 'w' ? 'White' : 'Black';
-    if (pawns > 8) return { fen, error: `${name} has more than 8 pawns.` };
-    const extra = Math.max(0, n(side + 'Q') - 1) + Math.max(0, n(side + 'R') - 2) + Math.max(0, n(side + 'B') - 2) + Math.max(0, n(side + 'N') - 2);
-    if (extra > 8 - pawns) {
-      const over = extra - (8 - pawns);
-      return {
-        fen,
-        error: `${name} has ${over} too many extra pieces. Each extra queen, rook, bishop or knight needs a missing pawn (like a pawn that got promoted). Remove ${over} pawn${over > 1 ? 's' : ''} or ${over} extra piece${over > 1 ? 's' : ''}.`,
-      };
-    }
   }
   let c: Chess;
   try {

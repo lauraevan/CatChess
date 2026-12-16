@@ -91,7 +91,8 @@ without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature
 - `src/openings.ts`: opening names; `src/achievements.ts`: awards and toasts
 - `src/coach.ts`, `src/coachPage.ts`: coach settings, personalities and the Coach page
 - `src/settings.ts`, `src/settingsPage.ts`: every setting and the Settings page (the in-game gear opens a quick version in `src/settingsPanel.ts`)
-- `src/sandbox.ts`: the Sandbox board editor (any pieces, any cat, no stars). Stockfish only accepts positions where every extra queen, rook, bishop or knight has a missing pawn to account for it, so the editor checks that
+- `src/sandbox.ts`: the Sandbox board editor (any pieces, any cat, no stars)
+- `src/engine/fallback.ts`, `src/engine/limits.ts`: Stockfish refuses positions with more than 32 pieces or more pieces than promotions could explain; those sandbox positions go to a small fallback search instead
 - `scripts/elo/`: measures the cats against real chess.com games
 - `art/`: scripts that build the Hydra picture from the cat photos
 
