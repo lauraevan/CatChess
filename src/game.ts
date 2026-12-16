@@ -15,6 +15,8 @@ import { CLASS_INFO, CLASS_ORDER, countClasses, reviewGame, type Review } from '
 import { openingName } from './openings';
 import * as achievements from './achievements';
 import { CHAT_RATES, HINT_COUNT, SPOT_FREE_RATE, coachSettings, LINES as COACH_LINES, saveCoach, type CoachSettings } from './coach';
+import { explainMistake, explainMove, joinReasons, MOTIF_NUDGE, NAME as PNAME, openingTip, type Reason } from './teach';
+import { bookMove, gambitById, gambitReached, type Gambit } from './gambits';
 
 export interface GameHandlers {
   home(): void;
@@ -252,7 +254,7 @@ export class GameScreen {
               <div class="cb-name">Coach ${escapeText(this.coachName)} <button class="cb-toggle" title="Turn the coach's comments on or off"></button><a class="cb-edit" href="#coach" title="Customise the coach">Edit</a></div>
               <div class="cb-text"></div>
             </div>
-            <button class="ghost cb-hint" title="Ask the coach for a hint (H)">${ICONS.bulb}Hint<small class="cb-left"></small></button>
+            <button class="ghost cb-hint" title="Ask the coach for a hint (H)">${ICONS.bulb}<span class="cb-label">Hint</span><small class="cb-left"></small></button>
           </div>
           <div class="review-panel" hidden></div>
           <div class="moves-panel">
@@ -441,6 +443,10 @@ export class GameScreen {
 
   private afterMove(mv: Move, byPlayer: boolean) {
     this.chargeClock(mv.color);
+    if (this.hintState) {
+      this.hintState = null;
+      this.markHints();
+    }
     this.viewPly = null;
     this.refresh(true);
     if (this.chess.isCheckmate()) {
@@ -682,13 +688,17 @@ export class GameScreen {
   private markHints() {
     const hint = this.$<HTMLButtonElement>('.cb-hint');
     const left = this.$('.cb-left');
+    const label = this.$('.cb-label');
+    const stage = this.hintState?.stage ?? 0;
+    label.textContent = stage === 1 ? 'Show move' : stage === 2 ? 'Why?' : 'Hint';
     if (this.coach.hints === 'off') {
       hint.disabled = true;
       hint.title = 'Hints are turned off on the Coach page';
       left.textContent = '';
     } else {
-      left.textContent = ` ${this.hintsLeft}`;
-      hint.disabled = this.hintsLeft <= 0;
+      left.textContent = stage ? '' : this.hintsLeft === Infinity ? ' ∞' : ` ${this.hintsLeft}`;
+      hint.disabled = this.hintsLeft <= 0 && !stage;
+      hint.title = stage === 1 ? 'Show the move (H)' : stage === 2 ? 'Explain why (H)' : 'Ask the coach for a hint (H)';
     }
   }
 
@@ -705,6 +715,11 @@ export class GameScreen {
    * After the cat replies: how the player's last move looked, from the engine's view of the
    * position it left (the cat's analysis), or a nudge when the cat has just blundered.
    */
+  private announced = new Set<string>();
+  private sanHistory() {
+    return this.chess.history();
+  }
+
   private coachReact(d: Decision, before: number | null, fenAfterPlayer: string) {
     if (!this.coach.enabled || this.cat.id === this.coach.who || this.over) return;
     const hist = this.chess.history({ verbose: true });
@@ -715,54 +730,173 @@ export class GameScreen {
     const rate = CHAT_RATES[this.coach.chattiness];
     let list: string[] | null = null;
     let fill = (t: string) => t;
+    let extra = '';
+    let level: 'blunder' | 'mistake' | 'inaccuracy' | 'good' | null = null;
     if (d.bestScore !== null && before !== null) {
       // Both numbers are from the cat's side; the player's winning chance fell by this much.
       const loss = winPct(-before) - winPct(-d.bestScore);
       const reply = d.bestUci ? sanOf(fenAfterPlayer, d.bestUci) : null;
       const explain = this.coach.explain && !!reply;
       fill = (t: string) => t.replace('{san}', mine.san).replace('{cat}', name).replace('{reply}', reply ?? 'something nasty');
-      if (loss >= 20) list = explain ? L.blunder : L.blunderPlain;
-      else if (loss >= 10) list = explain ? L.mistake : L.mistakePlain;
-      else if (loss >= 5) list = rate.inaccuracy ? L.inaccuracy : null;
-      else if (Math.random() < rate.good) list = L.good;
+      if (loss >= 20) {
+        list = explain ? L.blunder : L.blunderPlain;
+        level = 'blunder';
+      } else if (loss >= 10) {
+        list = explain ? L.mistake : L.mistakePlain;
+        level = 'mistake';
+      } else if (loss >= 5) {
+        list = rate.inaccuracy ? L.inaccuracy : null;
+        level = 'inaccuracy';
+      } else if (Math.random() < rate.good) {
+        list = L.good;
+        level = 'good';
+      }
+      // Teaching: say why.
+      if (this.coach.explain && (level === 'blunder' || level === 'mistake')) {
+        const why = explainMistake(mine.before, mine.lan, d.bestUci ?? null);
+        if (why) extra = ` (${why}.)`;
+        // The move that was better, and why it was better.
+        if (this.lastBest && this.lastBest.ply === hist.length - 2 && this.lastBest.uci !== mine.lan) {
+          const better = sanOf(mine.before, this.lastBest.uci);
+          if (better) extra += ` Better was ${better}: ${joinReasons(explainMove(mine.before, this.lastBest.uci), 1)}.`;
+        } else void this.addBetterMove(mine.before, mine.lan, hist.length);
+      } else if (level === 'good' && this.coach.explain) {
+        const r = explainMove(mine.before, mine.lan).find((x) => x.motif !== 'quiet' && x.motif !== 'trade');
+        if (r) extra = ` (${r.text.replace(/^it /, 'It ')}.)`;
+      }
+    }
+    // A gambit has just appeared on the board: name it and give the idea.
+    const san = this.sanHistory();
+    if (!this.sandbox && (!level || level === 'good' || level === 'inaccuracy')) {
+      for (const n of [san.length - 1, san.length]) {
+        const g = gambitReached(san.slice(0, n));
+        if (g && !this.announced.has(g.id)) {
+          this.announced.add(g.id);
+          const who = g.side === this.player ? 'You are playing' : `${name} is playing`;
+          return this.coachSay(`📖 ${who} the ${g.name}! ${g.idea}`);
+        }
+      }
+      // Following the book line of the studied gambit.
+      const studied = gambitById(this.coach.study);
+      if (studied && studied.side === this.player && san.length - 1 <= studied.moves.length && san.slice(0, san.length - 1).every((x, i) => studied.moves[i] === x)) {
+        const note = studied.notes[san.length - 2];
+        return this.coachSay(`📖 Book move! ${note ?? `That is the ${studied.name} line.`}`);
+      }
+    }
+    // Opening principles, when nothing bigger happened.
+    if (this.coach.tips && (!level || level === 'good' || level === 'inaccuracy')) {
+      const tip = openingTip(mine.before, mine.lan, hist.length - 2);
+      if (tip && !this.announced.has(tip)) {
+        this.announced.add(tip);
+        return this.coachSay(tip);
+      }
     }
     if (this.coach.spotFree && d.loss !== null && d.loss > 250 && Math.random() < SPOT_FREE_RATE) {
       list = L.catBlunder;
       fill = (t: string) => t.replace('{cat}', name);
+      extra = '';
     }
-    if (list) this.coachSays(list, fill);
+    if (list) this.coachSays(list, (t) => fill(t) + extra);
   }
 
+  /** After a mistake: look up what was better and add it to the coach's comment. */
+  private async addBetterMove(fen: string, played: string, plies: number) {
+    const token = this.token;
+    try {
+      const [best] = await getEngine().analyse(fen, 1, 12);
+      if (!best || best.uci === played || token !== this.token || this.chess.history().length !== plies || this.over) return;
+      const better = sanOf(fen, best.uci);
+      if (!better) return;
+      const el = this.$('.cb-text');
+      el.textContent += ` Better was ${better}: ${joinReasons(explainMove(fen, best.uci), 1)}.`;
+    } catch {
+      /* the engine was busy; skip */
+    }
+  }
+
+  /** The engine's best move for the player, from the last hint or background look. */
+  private lastBest: { ply: number; uci: string } | null = null;
+
+  private hintState: { ply: number; stage: number; uci: string; san: string; reasons: Reason[]; book: { gambit: Gambit; note: string | null } | null } | null = null;
+
+  /**
+   * The Hint button, as many times as you like: first the piece (and what kind of idea to look for),
+   * then the move with an arrow, then why it is good. In a gambit's line, the book move and its idea.
+   */
   private async coachHint() {
     if (this.over) return this.coachSays(this.lines.over);
     if (this.coach.hints === 'off') return this.coachSays(this.lines.noHints);
-    if (this.hintsLeft <= 0) return this.coachSays(this.lines.outOfHints);
     if (this.chess.turn() !== this.player) return this.coachSay(`Wait for ${this.cat.name} to move first.`);
+    const ply = this.chess.history().length;
+    const h = this.hintState;
+    if (h && h.ply === ply) {
+      h.stage = h.stage >= 3 ? 1 : h.stage + 1;
+      this.showHint();
+      return;
+    }
+    if (this.hintsLeft <= 0) return this.coachSays(this.lines.outOfHints);
     const btn = this.$<HTMLButtonElement>('.cb-hint');
     btn.disabled = true;
     this.coachSays(this.lines.thinking);
     const token = this.token;
-    const ply = this.chess.history().length;
     const fen = this.chess.fen();
-    let used = false;
     try {
-      // A quick, shallow look (so not always the best move), and only the piece to move is shown.
-      const [best] = await getEngine().analyse(fen, 1, 7);
-      if (token !== this.token || this.chess.history().length !== ply || !best) return;
+      let uci: string | null = null;
+      let book: { gambit: Gambit; note: string | null } | null = null;
+      // Opening book first: the gambit you are studying, or any gambit line the game is following.
+      if (!this.sandbox) {
+        const b = bookMove(this.sanHistory(), this.player, this.coach.study);
+        if (b) {
+          const t = new Chess(fen);
+          try {
+            const mv = t.move(b.san);
+            uci = mv.lan;
+            book = { gambit: b.gambit, note: b.note };
+          } catch {
+            /* not legal here */
+          }
+        }
+      }
+      if (!uci) {
+        // A proper look: deep enough to see real tactics.
+        const [best] = await getEngine().analyse(fen, 1, 14);
+        if (!best) return;
+        uci = best.uci;
+      }
+      if (token !== this.token || this.chess.history().length !== ply) return;
+      const reasons = explainMove(fen, uci);
+      this.lastBest = { ply, uci };
+      this.hintsLeft--;
+      this.hintState = { ply, stage: 1, uci, san: sanOf(fen, uci) ?? uci, reasons, book };
       this.viewPly = null;
       this.refresh(false);
-      const from = best.uci.slice(0, 2);
-      this.board.setReviewMarks(null, { sq: from, cls: 'hintsq', symbol: '?' });
-      used = true;
-      this.hintsLeft--;
-      const piece = PIECE_NAMES[this.chess.get(from as never)?.type ?? 'p'];
-      this.coachSays(this.lines.hint, (t) => t.replace('{piece}', piece).replace('{sq}', from));
-      if (this.hintsLeft === 0) setTimeout(() => this.$('.cb-text').isConnected && this.coachSays(this.lines.outOfHints), 2600);
+      this.showHint();
+      if (this.hintsLeft === 0) setTimeout(() => this.$('.cb-text').isConnected && !this.hintState && this.coachSays(this.lines.outOfHints), 2600);
     } finally {
-      btn.disabled = false;
-      if (used) this.markHints();
-      else if (this.hintsLeft > 0) btn.disabled = false;
+      this.markHints();
     }
+  }
+
+  private showHint() {
+    const h = this.hintState;
+    if (!h) return;
+    const from = h.uci.slice(0, 2) as Square;
+    const to = h.uci.slice(2, 4) as Square;
+    const piece = PNAME[(this.chess.get(from as never)?.type ?? 'p') as keyof typeof PNAME];
+    if (h.stage === 1) {
+      this.board.setReviewMarks(null, { sq: from, cls: 'hintsq', symbol: '?' });
+      const nudge = h.book ? `📖 ${h.book.gambit.name}: there is a book move.` : MOTIF_NUDGE[h.reasons[0].motif] ?? '';
+      this.coachSays(this.lines.hint, (t) => `${nudge ? nudge + ' ' : ''}${t.replace('{piece}', piece).replace('{sq}', from)}`);
+    } else if (h.stage === 2) {
+      this.board.setReviewMarks([from, to], { sq: from, cls: 'hintsq', symbol: '?' });
+      this.coachSays(this.lines.hintMove, (t) => t.replace('{move}', h.san) + (h.book?.note ? ` ${h.book.note}` : ''));
+    } else {
+      this.board.setReviewMarks([from, to], { sq: from, cls: 'hintsq', symbol: '?' });
+      const why = joinReasons(h.reasons);
+      const cap = (t: string) => (/(^|[.?!:]\s*)\{why\}/.test(t) ? why[0].toUpperCase() + why.slice(1) : why);
+      this.coachSays(this.lines.why, (t) => t.replace('{why}', cap(t)) + (h.book ? ` ${h.book.gambit.name} idea: ${h.book.gambit.idea}` : ''));
+    }
+    this.markHints();
   }
 
   /** After the game, beside the board: who is winning in the position shown, from the review. */

@@ -17,6 +17,29 @@ Play chess against my cats. Climb the ladder, one cat at a time, until the final
 
 Every cat is open from the start. Beating the four Hydra guards (Nora, Lance, Eric and Sonny) wakes the Hydra; the warm-ups and kittens are extra.
 
+### 🌈 Meme Cat Event (16 Dec 2026 to 1 Feb 2027)
+
+A limited-time event with its own section at the top of the Play page and its own space board (frosted poptart squares, starry night squares, rainbow frame). Beat each meme cat to unlock the next:
+
+| Opponent | Elo | Personality |
+|----------|-----|-------------|
+| **Polite Cat** | 500 | Smiles, apologises, takes your queen anyway. |
+| **Big Eyes** | 850 | Has never blinked. "i saw that." |
+| **Spinning Cat** | 1150 | Stands still, then spins. Oiia. |
+| **Nyan Cat** | 1500 | The event boss. Rainbow, fast, never stops. |
+
+Event stars and two awards (Pardon Me, Meme Lord). When the event ends the section disappears; past results stay in History and Stats. Add `?eventNow=2027-02-02` to the address to preview the end.
+
+### Time controls
+
+Optional clocks, picked on the Play page: Bullet (1, 1|1, 2|1), Blitz (3, 3|2, 5), Rapid (10, 15|10) and Classical (30, 60). Both first moves are free, increments are added after each move, and running out of time loses (a draw if the other side has nothing left to mate with). The cats play faster on the clock.
+
+### The coach
+
+The coach teaches: it explains why a move is good or bad (forks, free pieces, mate threats, pins of material, development, castling), names the better move after a mistake, gives opening tips, and recognises gambits as they appear. Hints are unlimited by default and work in three presses: the piece, then the move with an arrow, then why. Nine personalities: Sleepy, Hype, Strict, Pirate, Professor, Grandma, Gamer, Robot and Chef.
+
+The Coach page has a **Gambit Academy** (Queen's, Evans, Scotch, Danish, Smith-Morra, Vienna, King's, Fried Liver; for Black: Stafford, Traxler, Budapest, Benko, Albin, Marshall) with a move-by-move board, ideas, plans and traps. "Practise this gambit" makes in-game hints follow that gambit's book moves. **Lessons** cover centre, development, checks-captures-threats, forks, pins, skewers, discovered attacks, back-rank, smothered and scholar's mates, passed pawns and the ladder mate.
+
 The home page has a daily mate-in-one puzzle (365 positions taken from real games by `scripts/puzzles.mjs`, each with exactly one mating move), progress, Coach Sonny's tip of the day and recent games.
 
 ## Running it
@@ -89,7 +112,11 @@ without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature
 - `src/main.ts`: routing, the Play page (cat picker), history, stats and the Hydra's entrance
 - `src/home.ts`: the home page and daily puzzle
 - `src/openings.ts`: opening names; `src/achievements.ts`: awards and toasts
-- `src/coach.ts`, `src/coachPage.ts`: coach settings, personalities and the Coach page
+- `src/coach.ts`, `src/coachPage.ts`: coach settings, personalities and the Coach page (with the Gambit Academy and Lessons)
+- `src/teach.ts`: how the coach explains moves (captures, hanging pieces, forks, checks, mate threats, opening principles)
+- `src/gambits.ts`, `src/lessons.ts`: the gambit library and lesson positions
+- `src/clock.ts`: time controls and clock formatting
+- `src/event.ts`: the Meme Cat Event's dates and countdown
 - `src/settings.ts`, `src/settingsPage.ts`: every setting and the Settings page (the in-game gear opens a quick version in `src/settingsPanel.ts`)
 - `src/sandbox.ts`: the Sandbox board editor (any pieces, any cat, no stars)
 - `public/pieces/blind/`, `public/cats/*-{wink,peek,half,blind}.jpg`, `scripts/visfaces.py`: Visualization: each cat in four steps (winking: pieces fade after each move; peeking: paw prints; half-blind: the cat's pieces hidden; blindfold: no pieces), and the script that draws those pictures

@@ -86,7 +86,10 @@ function route() {
   const h = location.hash.slice(1);
   if (h === 'history') return renderHistory();
   if (h === 'stats') return renderStats();
-  if (h === 'coach') return show(renderCoachPage());
+  if (h === 'coach') {
+    const page = renderCoachPage();
+    return show(page.el, page.cleanup);
+  }
   if (h === 'awards') return show(renderAwards());
   if (h === 'settings') return show(renderSettingsPage());
   if (h === 'sandbox') {
