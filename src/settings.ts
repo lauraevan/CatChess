@@ -30,7 +30,7 @@ const BASE: string = (import.meta as unknown as { env?: { BASE_URL?: string } })
 export type AnimSpeed = 'slow' | 'normal' | 'fast' | 'off';
 export type Chatter = 'lots' | 'normal' | 'quiet' | 'off';
 /** How a board shows its pieces: normally, as paw prints (colour only), or not at all. */
-export type Blindfold = 'off' | 'paws' | 'hidden';
+export type Blindfold = 'off' | 'paws' | 'hidden' | 'ghost-w' | 'ghost-b';
 
 export interface Settings {
   pieces: PieceSet;
@@ -47,8 +47,6 @@ export interface Settings {
   chatter: Chatter;
   confetti: boolean;
   volume: number; // 0-100
-  /** Visualization games: hide the pieces completely, or show paw prints. */
-  blindfold: 'paws' | 'hidden';
 }
 
 export const DEFAULTS: Settings = {
@@ -65,7 +63,6 @@ export const DEFAULTS: Settings = {
   chatter: 'normal',
   confetti: true,
   volume: 80,
-  blindfold: 'hidden',
 };
 
 function load(): Settings {
@@ -78,7 +75,6 @@ function load(): Settings {
     for (const k of ['coords', 'legalDots', 'lastMove', 'autoQueen', 'confirmResign', 'paws', 'confetti'] as const) if (typeof s[k] === 'boolean') d[k] = s[k];
     if (['slow', 'normal', 'fast', 'off'].includes(s.anim)) d.anim = s.anim;
     if (['lots', 'normal', 'quiet', 'off'].includes(s.chatter)) d.chatter = s.chatter;
-    if (['paws', 'hidden'].includes(s.blindfold)) d.blindfold = s.blindfold;
     if (typeof s.volume === 'number') d.volume = Math.max(0, Math.min(100, s.volume));
   } catch {
     /* defaults */
@@ -125,10 +121,10 @@ export function pieceUrl(code: string, set: PieceSet = state.pieces) {
   return `${BASE}pieces/${set}/${code}.svg`;
 }
 
-/** A piece's picture on a game board: blindfold turns it into a paw print, or nothing. */
+/** A piece's picture on a game board: Visualization games turn it into a paw print, or nothing ('ghost-w' hides White's). */
 export function boardPieceUrl(code: string, blind: Blindfold) {
   if (blind === 'paws') return `${BASE}pieces/blind/${code[0]}.svg`;
-  if (blind === 'hidden') return `${BASE}pieces/blind/none.svg`;
+  if (blind === 'hidden' || blind === `ghost-${code[0]}`) return `${BASE}pieces/blind/none.svg`;
   return pieceUrl(code);
 }
 

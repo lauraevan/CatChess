@@ -105,7 +105,8 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
   const rows = games
     .slice(0, 6)
     .map((g) => {
-      const c = g.blind ? visCat(g.catId) : CATS.find((x) => x.id === g.catId)!;
+      const gv = progress.visOf(g);
+      const c = gv ? visCat(g.catId, gv) : CATS.find((x) => x.id === g.catId)!;
       const word = g.result === 'w' ? 'Won' : g.result === 'l' ? 'Lost' : 'Draw';
       const when = new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       const acc = g.accuracy ? g.accuracy[g.color].toFixed(1) : '–';
@@ -126,7 +127,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
   const coachName = coach.nickname.trim() || catById(coach.who).name;
   const last = games[0];
   const lastCat = last ? CATS.find((x) => x.id === last.catId)! : null;
-  const savedName = saved ? (saved.catId === 'robo' ? 'Robo Cat' : (saved.blind ? visCat(saved.catId) : catById(saved.catId)).name) : '';
+  const savedName = saved ? (saved.catId === 'robo' ? 'Robo Cat' : (progress.visOf(saved) ? visCat(saved.catId, progress.visOf(saved)!) : catById(saved.catId)).name) : '';
 
   el.innerHTML = `
     <div class="h2-wrap">
@@ -146,7 +147,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
         <div class="h2-left">
           <section class="h2-next ${saved ? saved.catId : next}">
             <div class="h2-lamp" aria-hidden="true"></div>
-            <div class="h2-photo"><img src="${saved ? (saved.catId === 'robo' ? roboCat().avatar : (saved.blind ? visCat(saved.catId) : catById(saved.catId)).avatar) : nc.avatar}" alt=""></div>
+            <div class="h2-photo"><img src="${saved ? (saved.catId === 'robo' ? roboCat().avatar : (progress.visOf(saved) ? visCat(saved.catId, progress.visOf(saved)!) : catById(saved.catId)).avatar) : nc.avatar}" alt=""></div>
             <div class="h2-info">
               <div class="h2-kicker">${saved ? 'Game in progress' : allDone ? 'You beat everyone' : 'Next up'}</div>
               <h1>${saved ? savedName : nc.name} <span>${saved ? '' : eloLabel(nc.elo)}</span></h1>

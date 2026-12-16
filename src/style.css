@@ -1365,12 +1365,22 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
 .huge .xm img { width: 28px; height: 28px; }
 .sb-pc.huge .pc-wrap { inset: 1.5%; }
 
-/* Visualization: blindfolded cats */
+/* Visualization: each cat in a row, from eyes open to blindfolded */
+.visgrid { display: grid; gap: 12px; }
+.vis-row .vr-head { display: flex; gap: 8px; align-items: baseline; font-size: 13px; margin: 0 2px 6px; }
+.vis-row .vr-head span { color: var(--muted); font-size: 12px; }
+.vr-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.vr-tiles .bt { padding: 5px 3px 6px; min-width: 0; }
+.vr-tiles .bt-av img { width: 100%; height: auto; aspect-ratio: 1; }
+.vr-tiles .bt-name { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vis-ctl { display: grid; gap: 8px; margin-top: 4px; }
-.vis-mode button { flex: 1; font-size: 13px; padding: 8px 6px; }
-.vis-note { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
-.bt.vis .bt-av { position: relative; }
-.bt.vis .bt-av::after { content: '🙈'; position: absolute; right: -4px; bottom: -4px; font-size: 13px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
-.bt.vis.locked .bt-av::after { content: none; }
+.vis-steps { display: flex; gap: 5px; }
+.vis-steps i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); }
+.vis-steps i.done { background: rgba(242,180,90,.45); }
+.vis-steps i.on { background: var(--amber); }
+.vis-note { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.vis-note b { color: var(--text); }
 .game .actions .peek { user-select: none; -webkit-user-select: none; touch-action: none; }
 .game .actions .peek.on { background: var(--amber); color: #2a1d12; }
+/* Winking cats: the pieces fade a few seconds after each move. */
+.board.vis-gone .piece:not(.dragging) { opacity: 0; transition: opacity 1.2s ease-in; }

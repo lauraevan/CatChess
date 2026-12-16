@@ -92,7 +92,7 @@ without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature
 - `src/coach.ts`, `src/coachPage.ts`: coach settings, personalities and the Coach page
 - `src/settings.ts`, `src/settingsPage.ts`: every setting and the Settings page (the in-game gear opens a quick version in `src/settingsPanel.ts`)
 - `src/sandbox.ts`: the Sandbox board editor (any pieces, any cat, no stars)
-- `public/pieces/blind/`, `public/cats/*-blind.jpg`, `scripts/blindfold.py`: Visualization (blindfold) games: paw-print tokens or hidden pieces, and the blindfolded cat pictures
+- `public/pieces/blind/`, `public/cats/*-{wink,peek,half,blind}.jpg`, `scripts/visfaces.py`: Visualization: each cat in four steps (winking: pieces fade after each move; peeking: paw prints; half-blind: the cat's pieces hidden; blindfold: no pieces), and the script that draws those pictures
 - `src/engine/fallback.ts`, `src/engine/limits.ts`: Stockfish refuses positions with more than 32 pieces or more pieces than promotions could explain; those sandbox positions go to a small fallback search instead
 - `src/engine/customRules.ts`, `src/engine/customAI.ts`, `src/customGame.ts`: custom pieces in the Sandbox (hits to take, any number of hits, 2x2 and 3x3 giants that hit every square they land on, extra moves) with their own rules, board and cat brain; colour alone keeps normal chess
 - `scripts/elo/`: measures the cats against real chess.com games

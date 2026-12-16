@@ -514,11 +514,27 @@ const VIS: Partial<Record<CatId, { bio: string; intro: (string | Line)[]; start:
 
 export const isVisCat = (id: CatId) => VIS_CATS.includes(id);
 
-/** The blindfolded version of a cat: the same strength, a blindfold on, new lines. */
-export function visCat(id: CatId): Cat {
+/** The four Visualization steps, each harder than the last (like getting ready to play blind). */
+export type VisLevel = 'wink' | 'peek' | 'half' | 'blind';
+export const VIS_LEVELS: { id: VisLevel; prefix: string; label: string; how: string; line: string }[] = [
+  { id: 'wink', prefix: 'Winking', label: 'Wink', how: 'You see the pieces for a few seconds after each move, then they fade away.', line: 'one eye closed. the pieces blink on and off for me. for you too.' },
+  { id: 'peek', prefix: 'Peeking', label: 'Peek', how: 'Every piece is a paw print: you can see whose it is, not what it is.', line: 'i am peeking through my paw. i can only see paw prints. so can you.' },
+  { id: 'half', prefix: 'Half-blind', label: 'Half', how: "The cat's pieces are invisible. Yours stay on the board.", line: 'half a blindfold. i cannot see my own pieces, and neither can you.' },
+  { id: 'blind', prefix: 'Blindfold', label: 'Blind', how: 'No pieces on the board at all: just the squares, the move list and your memory.', line: 'full blindfold. no pieces at all. good luck to us both.' },
+];
+export const visLevel = (l: VisLevel) => VIS_LEVELS.find((x) => x.id === l)!;
+
+/** The Visualization version of a cat at a step: the same strength, a new picture and lines. */
+export function visCat(id: CatId, level: VisLevel = 'blind'): Cat {
   const c = catById(id);
   const v = VIS[id];
   if (!v) return c;
-  const pic = p(`${id}-blind`);
-  return { ...c, name: `Blindfold ${c.name.replace(/^The /, '')}`, avatar: pic, photo: pic, bio: v.bio, lines: { ...c.lines, intro: v.intro, start: v.start } };
+  const L = visLevel(level);
+  const pic = p(`${id}-${level}`);
+  const first: string | Line = id === 'hydra' ? { text: L.line, head: 'all' } : L.line;
+  // The blindfold lines only fit the last step.
+  const intro = level === 'blind' ? [first, ...v.intro] : [first];
+  const short = c.name.replace(/^The /, '');
+  const bio = level === 'blind' ? `${v.bio} ${L.how}` : `${c.name} is learning to play without looking, one step at a time. ${L.how}`;
+  return { ...c, name: `${L.prefix} ${short}`, avatar: pic, photo: pic, bio, lines: { ...c.lines, intro, start: level === 'blind' ? v.start : c.lines.start } };
 }

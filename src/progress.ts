@@ -1,4 +1,4 @@
-import { LADDER, type CatId } from './cats';
+import { LADDER, type CatId, type VisLevel } from './cats';
 
 export interface Record3 {
   w: number;
@@ -40,7 +40,8 @@ export interface SavedGame {
   elo?: number;
   /** A takeback was used (the game then gives no stars). */
   tb?: boolean;
-  /** Visualization: played blindfolded. */
+  /** Visualization: the cat's step (older saves have blind: true, meaning the blindfold). */
+  vis?: VisLevel;
   blind?: boolean;
 }
 
@@ -184,7 +185,8 @@ export interface GameRecord {
   date: number; // ms since 1970
   /** Robo Cat's strength for this game. */
   elo?: number;
-  /** Visualization: played blindfolded. */
+  /** Visualization: the cat's step (older saves have blind: true, meaning the blindfold). */
+  vis?: VisLevel;
   blind?: boolean;
   /** Filled in once the game review has run. */
   accuracy?: { w: number; b: number };
@@ -224,4 +226,9 @@ export function updateGame(id: string, patch: Partial<GameRecord>) {
 
 export function gameById(id: string): GameRecord | undefined {
   return gameHistory().find((g) => g.id === id);
+}
+
+/** A saved or finished game's Visualization step, if it was one. */
+export function visOf(g: { vis?: VisLevel; blind?: boolean } | null | undefined): VisLevel | null {
+  return g?.vis ?? (g?.blind ? 'blind' : null);
 }
