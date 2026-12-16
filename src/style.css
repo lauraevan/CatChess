@@ -1422,3 +1422,27 @@ body:has(.theme-meme) { background: radial-gradient(ellipse at top, #1a1f4d, #0b
   background: linear-gradient(90deg, #ff4d4d, #ff9a2e, #ffe53b, #3ddc6b, #2fa7ff, #8e5cff, #ff4d4d); background-size: 200% 100%; animation: me-slide 6s linear infinite; }
 @keyframes me-slide { to { background-position: 200% 0; } }
 @media (prefers-reduced-motion: reduce) { .theme-meme .board-wrap::before, .me-rb { animation: none; } }
+
+/* ---------- Clocks ---------- */
+.pbar .clock { margin-left: auto; min-width: 92px; padding: 6px 12px; border-radius: 6px; background: #2a2622; color: #9b948a; font: 800 22px/1 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; font-variant-numeric: tabular-nums; transition: background .15s, color .15s; }
+.pbar .clock.on { background: #f4f1ea; color: #1d1a16; }
+.pbar .clock.low { color: #ff6b5e; }
+.pbar .clock.on.low { background: #ffdcd6; color: #b3261e; animation: clock-pulse 1s ease-in-out infinite; }
+@keyframes clock-pulse { 50% { box-shadow: 0 0 0 3px rgba(255,107,94,.35); } }
+.tc-tag { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); margin-left: 8px; vertical-align: middle; }
+@media (max-width: 760px) { .pbar .clock { min-width: 74px; font-size: 18px; padding: 5px 9px; } }
+
+/* Time control picker (Play page) */
+.tc-pick { position: relative; margin-bottom: 8px; }
+.tc-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 12px; border-radius: 10px; background: #2a2622; border: 1px solid var(--line); color: var(--text); font-weight: 800; font-size: 14px; cursor: pointer; }
+.tc-btn:hover { background: #332e29; }
+.tc-btn .car { margin-left: auto; opacity: .6; }
+.tc-pop { position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; z-index: 20; background: #23201c; border: 1px solid var(--line); border-radius: 12px; padding: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+.tc-pop[hidden] { display: none; }
+.tc-row { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 6px; margin-bottom: 6px; }
+.tc-row > b { font-size: 12px; color: var(--muted); }
+.tc-row > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.tc-pop button.tc { flex: 1; min-width: 58px; padding: 7px 6px; border-radius: 7px; background: #312c27; border: 1px solid transparent; color: var(--text); font-weight: 800; font-size: 13px; cursor: pointer; }
+.tc-pop button.tc:hover { background: #3a342e; }
+.tc-pop button.tc.sel { border-color: var(--accent); background: rgba(129,182,76,.18); }
+.tc-pop .tc-none { width: 100%; margin-top: 2px; }

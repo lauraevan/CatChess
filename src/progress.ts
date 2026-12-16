@@ -44,6 +44,8 @@ export interface SavedGame {
   /** Visualization: the cat's step (older saves have blind: true, meaning the blindfold). */
   vis?: VisLevel;
   blind?: boolean;
+  /** Timed games: the time control and each side's time left (ms). */
+  clock?: { tc: string; w: number; b: number };
 }
 
 const KEY = 'catchess.progress.v1';
@@ -199,6 +201,8 @@ export interface GameRecord {
   /** Visualization: the cat's step (older saves have blind: true, meaning the blindfold). */
   vis?: VisLevel;
   blind?: boolean;
+  /** Time control id, for timed games. */
+  tc?: string;
   /** Filled in once the game review has run. */
   accuracy?: { w: number; b: number };
   counts?: { mine: Record<string, number>; theirs: Record<string, number> };

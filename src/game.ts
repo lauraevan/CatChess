@@ -1,6 +1,7 @@
 // The game screen: board, player bars, the cat's speech bubble, move list and game-over flow.
 import { Chess, type Move } from 'chess.js';
 import { Board, pieceUrl, type Color, type PieceCode, type Square } from './board';
+import { chosenTc, fmtClock, tcById, tcName, type TimeControl } from './clock';
 import { catById, eloLabel, EVENT_CATS, isEventCat, HEAD_PHOTOS, LADDER, roboCat, roboElo, toLine, visCat, type VisLevel, type Cat, type CatId, type ChatEvent, type Line } from './cats';
 import { chooseMove, MATE_SCORE, type Decision } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
@@ -83,6 +84,11 @@ export class GameScreen {
 
   /** Where the game began: the normal start, or a sandbox position. */
   private startFen = new Chess().fen();
+  // ---------- clock (optional) ----------
+  private tc: TimeControl | null = null;
+  private left = { w: 0, b: 0 }; // ms left, as of `since`
+  private since = 0; // when the side to move started thinking
+  private clockTimer = 0;
   private startCount: Record<string, number> = {};
 
   private $ = <T extends HTMLElement = HTMLElement>(sel: string) => this.el.querySelector(sel) as T;
@@ -120,6 +126,16 @@ export class GameScreen {
         this.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
       } catch {
         break;
+      }
+    }
+    if (!replay && !sandbox) {
+      const saved = resumeMoves.length ? progress.loadGame()?.clock : undefined;
+      this.tc = saved ? tcById(saved.tc) : resumeMoves.length ? null : chosenTc();
+      if (this.tc) {
+        this.left = saved ? { w: saved.w, b: saved.b } : { w: this.tc.base * 1000, b: this.tc.base * 1000 };
+        this.since = performance.now();
+        this.el.classList.add('timed');
+        this.$('.topbar .title').innerHTML = `Cat Chess <span class="tc-tag">${tcName(this.tc)}</span>`;
       }
     }
     this.bind();
@@ -186,6 +202,7 @@ export class GameScreen {
 
   destroy() {
     clearTimeout(this.fadeTimer);
+    clearInterval(this.clockTimer);
     this.token++;
     this.sequenceToken++;
     clearTimeout(this.idleTimer);
@@ -212,6 +229,7 @@ export class GameScreen {
               <div class="pname">${c.name} <span class="elo">(${eloLabel(c.elo)})</span> <span class="dots" hidden><i></i><i></i><i></i></span></div>
               <div class="caps"></div>
             </div>
+            <div class="clock" hidden></div>
           </div>
           <div class="board-wrap"><div class="evalbar" hidden><i></i><span></span></div></div>
           <div class="pbar me">
@@ -220,6 +238,7 @@ export class GameScreen {
               <div class="pname">${escapeText(playerName())}</div>
               <div class="caps"></div>
             </div>
+            <div class="clock" hidden></div>
           </div>
         </div>
         <aside class="side">
@@ -309,6 +328,7 @@ export class GameScreen {
 
   private nextTurn() {
     if (this.checkGameOver()) return;
+    this.startClock();
     if (this.chess.turn() === this.player) {
       this.board.setInteractive(this.player);
       this.armIdle();
@@ -364,6 +384,12 @@ export class GameScreen {
     let delay = min + Math.random() * (max - min);
     if (this.chess.history().length < 6) delay *= 0.7;
     if (this.chess.moves().length === 1) delay = Math.min(delay, 900);
+    if (this.tc) {
+      // On the clock the cat plays faster: in step with the time control, and faster still when low.
+      const me: Color = this.player === 'w' ? 'b' : 'w';
+      delay *= Math.min(1, this.tc.base / 600);
+      delay = Math.min(delay, Math.max(120, (this.timeLeft(me) + this.tc.inc * 1000 * 8) / 40));
+    }
     try {
       const [d] = await Promise.all([this.pickMove(fen), sleep(delay)]);
       if (token !== this.token || this.over) return;
@@ -414,6 +440,7 @@ export class GameScreen {
   }
 
   private afterMove(mv: Move, byPlayer: boolean) {
+    this.chargeClock(mv.color);
     this.viewPly = null;
     this.refresh(true);
     if (this.chess.isCheckmate()) {
@@ -435,7 +462,78 @@ export class GameScreen {
 
   private saveProgress() {
     if (this.sandbox) return;
-    progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan), elo: this.roboEloField(), tb: this.tookBack || undefined, vis: this.vis ?? undefined });
+    progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan), elo: this.roboEloField(), tb: this.tookBack || undefined, vis: this.vis ?? undefined, clock: this.tc ? { tc: this.tc.id, w: this.timeLeft('w'), b: this.timeLeft('b') } : undefined });
+  }
+
+  // ---------- clock ----------
+
+  /** Both sides' first moves are free; the clocks start with White's second move. */
+  private clockRunning() {
+    return !!this.tc && !this.over && this.chess.history().length >= 2;
+  }
+
+  /** Time left for a side right now (the side to move is losing time). */
+  private timeLeft(c: Color) {
+    const run = this.clockRunning() && this.chess.turn() === c;
+    return this.left[c] - (run ? performance.now() - this.since : 0);
+  }
+
+  /** After a move: the mover pays for the time used and gets the increment. */
+  private chargeClock(mover: Color) {
+    if (!this.tc) return;
+    const now = performance.now();
+    if (!this.over && this.chess.history().length >= 3) this.left[mover] = Math.max(0, this.left[mover] - (now - this.since)) + this.tc.inc * 1000;
+    this.since = now;
+    this.renderClocks();
+  }
+
+  private startClock() {
+    if (!this.tc || this.clockTimer) return this.renderClocks();
+    this.$('.pbar.opp .clock').hidden = false;
+    this.$('.pbar.me .clock').hidden = false;
+    this.clockTimer = window.setInterval(() => this.tickClock(), 100);
+    this.renderClocks();
+  }
+
+  private tickClock() {
+    if (!this.tc || this.over) {
+      clearInterval(this.clockTimer);
+      return this.renderClocks();
+    }
+    const side = this.chess.turn();
+    if (this.clockRunning() && this.timeLeft(side) <= 0) return this.flag(side);
+    this.renderClocks();
+  }
+
+  private renderClocks() {
+    if (!this.tc) return;
+    const cat: Color = this.player === 'w' ? 'b' : 'w';
+    const low = this.tc.base <= 120 ? 10000 : 20000;
+    for (const [sel, c] of [['.pbar.me .clock', this.player], ['.pbar.opp .clock', cat]] as const) {
+      const el = this.$(sel);
+      const ms = this.timeLeft(c);
+      el.textContent = fmtClock(ms);
+      el.classList.toggle('on', this.clockRunning() && this.chess.turn() === c);
+      el.classList.toggle('low', ms < low && !this.over);
+    }
+  }
+
+  /** Can this side still checkmate at all? (only a lone king, or king and one minor piece, cannot) */
+  private canMate(c: Color) {
+    const mine = this.chess.board().flat().filter((p) => p && p.color === c && p.type !== 'k');
+    if (mine.some((p) => p!.type === 'p' || p!.type === 'q' || p!.type === 'r')) return true;
+    return mine.length >= 2;
+  }
+
+  /** Out of time: a loss, unless the other side has nothing left to mate with. */
+  private flag(side: Color) {
+    this.left[side] = 0;
+    clearInterval(this.clockTimer);
+    this.renderClocks();
+    const other: Color = side === 'w' ? 'b' : 'w';
+    if (!this.canMate(other)) return this.finish('d', 'by timeout vs insufficient material', 'draw');
+    const playerLost = side === this.player;
+    this.finish(playerLost ? 'l' : 'w', 'on time', playerLost ? 'win' : 'lose');
   }
 
   /** Takes back the player's last move (and the cat's reply). The game then gives no stars. */
@@ -899,7 +997,10 @@ export class GameScreen {
   }
 
   private finish(result: 'w' | 'l' | 'd', why: string, ev: ChatEvent) {
+    if (this.tc && this.clockRunning()) this.left[this.chess.turn()] = Math.max(0, this.timeLeft(this.chess.turn()));
     this.over = true;
+    clearInterval(this.clockTimer);
+    this.renderClocks();
     this.finalResult = result;
     this.syncBlind();
     this.token++;
@@ -935,6 +1036,7 @@ export class GameScreen {
       moves: this.chess.history({ verbose: true }).map((m) => m.lan),
       elo: this.roboEloField(),
       vis: this.vis ?? undefined,
+      tc: this.tc?.id,
     });
     if (result === 'w') confetti(this.cat.id === 'hydra' ? 220 : 120);
     sound(result === 'w' ? 'win' : result === 'l' ? 'lose' : 'move');

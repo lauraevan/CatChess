@@ -14,6 +14,7 @@ import { renderCoachPage } from './coachPage';
 import { renderSettingsPage } from './settingsPage';
 import { hasRuleMods, renderSandbox, saveSetup, setupState, stateToSetup, tintsOf, type SandboxSetup } from './sandbox';
 import { CustomGame } from './customGame';
+import { chosenTc, GROUP_ICON, setChosenTc, tcById, TIME_CONTROLS, tcName } from './clock';
 import { eventActive, eventPrev, EVENT_NAME, timeLeftLabel } from './event';
 import { ACHIEVEMENTS, unlocked as unlockedAwards } from './achievements';
 
@@ -215,6 +216,10 @@ function renderPlay(selected: CatId = defaultCat()) {
           </div>
         </div>
         <div class="bp-foot">
+          <div class="tc-pick">
+            <div class="tc-pop" hidden></div>
+            <button class="tc-btn" title="Time control"><span class="tc-cur"></span><span class="car">▾</span></button>
+          </div>
           <div class="colors">
             <button data-c="w" title="Play as White"><span class="king"><img src="${pieceUrl('wK')}" alt=""></span></button>
             <button data-c="r" title="Random colour"><span class="king half"><img src="${pieceUrl('wK')}" alt=""><img src="${pieceUrl('bK')}" alt=""></span></button>
@@ -278,6 +283,26 @@ function renderPlay(selected: CatId = defaultCat()) {
     tiles.firstElementChild!.querySelector('.bt-stars')?.remove();
     $('.visgrid').append(row);
   }
+
+  // Time control: no timer by default, or bullet / blitz / rapid / classical.
+  const tcPop = $('.tc-pop');
+  const groups = ['Bullet', 'Blitz', 'Rapid', 'Classical'] as const;
+  const markTc = () => {
+    const t = chosenTc();
+    $('.tc-cur').textContent = t ? `${GROUP_ICON[t.group]} ${tcName(t)}` : '∞ No timer';
+    tcPop.innerHTML =
+      groups.map((g) => `<div class="tc-row"><b>${GROUP_ICON[g]} ${g}</b><div>${TIME_CONTROLS.filter((x) => x.group === g).map((x) => `<button class="tc ${t?.id === x.id ? 'sel' : ''}" data-tc="${x.id}">${x.label}</button>`).join('')}</div></div>`).join('') +
+      `<button class="tc tc-none ${t ? '' : 'sel'}" data-tc="">∞ No timer</button>`;
+  };
+  markTc();
+  $('.tc-btn').addEventListener('click', () => (tcPop.hidden = !tcPop.hidden));
+  tcPop.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tc]');
+    if (!b) return;
+    setChosenTc(b.dataset.tc || null);
+    markTc();
+    tcPop.hidden = true;
+  });
 
   // Colour choice: also turns the preview board.
   let color = localStorage.getItem('catchess.color') ?? 'r';
@@ -515,7 +540,7 @@ function renderHistory() {
       return `<a class="hrow ${g.result} ${g.catId}" href="#replay-${g.id}">
         <img class="hav" src="${c.avatar}" alt="">
         <div class="hmain"><div class="htop"><b>${c.name}</b> <span class="elo">${eloLabel(g.elo ?? c.elo)}</span></div>
-          <div class="hsub">${fmt.format(g.date)} · ${g.color === 'w' ? 'White' : 'Black'} · ${n} moves · ${g.why}</div></div>
+          <div class="hsub">${fmt.format(g.date)} · ${g.color === 'w' ? 'White' : 'Black'} · ${n} moves · ${g.why}${g.tc && tcById(g.tc) ? ` · ${GROUP_ICON[tcById(g.tc)!.group]} ${tcName(tcById(g.tc))}` : ''}</div></div>
         <div class="hbadges">${badges}</div>
         <div class="hacc"><b>${acc}</b><small>accuracy</small></div>
         <div class="hres ${g.result}">${RESULT_TEXT[g.result]}</div>
