@@ -11,6 +11,8 @@ import { openSettings } from './settingsPanel';
 import { confetti } from './confetti';
 import { ICONS } from './icons';
 import { CLASS_INFO, CLASS_ORDER, countClasses, reviewGame, type Review } from './review';
+import { openingName } from './openings';
+import * as achievements from './achievements';
 import { CHAT_RATES, HINT_COUNT, SPOT_FREE_RATE, coachSettings, LINES as COACH_LINES, saveCoach, type CoachSettings } from './coach';
 
 export interface GameHandlers {
@@ -49,6 +51,9 @@ export class GameScreen {
   private reviewProgress = 0; // 0-1 while the review runs
   /** Game Review mode: the side panel shows the coach walking through the game. */
   private reviewMode = false;
+  /** A takeback was used this game: it then gives no stars. */
+  private tookBack = false;
+  private finalResult: 'w' | 'l' | 'd' | null = null;
   /** Trying again to find a better move at one point of the game. */
   private retry: { ply: number; chess: Chess; tries: number } | null = null;
   private historyId: string | null = null; // this game's entry on the History page
@@ -76,6 +81,7 @@ export class GameScreen {
       onMove: (from, to, promo) => this.playerMove(from, to, promo),
     });
     this.board.setOrientation(color);
+    if (resumeMoves.length && !replay) this.tookBack = !!progress.loadGame()?.tb;
     for (const uci of resumeMoves) {
       try {
         this.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -167,6 +173,7 @@ export class GameScreen {
           </div>
           <div class="review-panel" hidden></div>
           <div class="moves-panel">
+            <div class="opening" hidden></div>
             <div class="coach" hidden></div>
             <div class="moves"></div>
             <div class="nav">
@@ -178,6 +185,7 @@ export class GameScreen {
           </div>
           <div class="actions">
             <button class="ghost flip" title="Flip board">${ICONS.flip}Flip</button>
+            <button class="ghost undo" title="Take back your last move. Using it means no stars for this game.">↶ Undo</button>
             <button class="danger resign">${ICONS.flag}Resign</button>
           </div>
         </aside>
@@ -194,6 +202,8 @@ export class GameScreen {
       this.renderBars();
     });
     this.$('.resign').addEventListener('click', () => this.onResign());
+    this.$('.undo').addEventListener('click', () => this.takeback());
+    this.markUndo();
     this.el.querySelectorAll<HTMLButtonElement>('[data-nav]').forEach((b) =>
       b.addEventListener('click', () => this.nav(b.dataset.nav as 'first' | 'prev' | 'next' | 'last')),
     );
@@ -327,8 +337,43 @@ export class GameScreen {
     else if (mv.isKingsideCastle() || mv.isQueensideCastle()) sound('castle');
     else if (mv.captured) sound('capture');
     else sound('move');
-    if (!this.over) progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan), elo: this.roboEloField() });
+    if (!this.over) this.saveProgress();
     void byPlayer;
+  }
+
+  private saveProgress() {
+    progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan), elo: this.roboEloField(), tb: this.tookBack || undefined });
+  }
+
+  /** Takes back the player's last move (and the cat's reply). The game then gives no stars. */
+  private takeback() {
+    if (this.over || this.replay) return;
+    if (!this.chess.history({ verbose: true }).some((m) => m.color === this.player)) return;
+    this.token++;
+    this.setThinking(false);
+    while (this.chess.history().length) {
+      const m = this.chess.undo();
+      if (!m || m.color === this.player) break;
+    }
+    const first = !this.tookBack;
+    this.tookBack = true;
+    this.lastEval = null;
+    this.viewPly = null;
+    this.board.clearAnnotations();
+    this.board.setReviewMarks(null, null);
+    this.refresh(true);
+    this.saveProgress();
+    this.markUndo();
+    sound('move');
+    this.say({ text: first ? 'Fine. Take it back. (No stars for this game now.)' : pick(['Again?', 'Ok, ok. Try again.', '*sigh* fine.']) }, 'idle');
+    this.nextTurn();
+  }
+
+  private markUndo() {
+    const b = this.el.querySelector<HTMLButtonElement>('.undo');
+    if (!b) return;
+    b.classList.toggle('used', this.tookBack);
+    b.title = this.tookBack ? 'Take back your last move (already used: no stars this game)' : 'Take back your last move. Using it means no stars for this game.';
   }
 
   private setThinking(on: boolean) {
@@ -608,6 +653,10 @@ export class GameScreen {
       }
       html += '</div>';
     }
+    const name = openingName(hist.slice(0, cur));
+    const op = this.$('.opening');
+    op.hidden = !name;
+    op.textContent = name ?? '';
     const box = this.$('.moves');
     box.innerHTML = html || '<div class="empty">Moves will appear here.</div>';
     const curEl = box.querySelector('.cur');
@@ -697,9 +746,10 @@ export class GameScreen {
       this.resignArmed = true;
       this.$('.resign').textContent = 'Really resign?';
       setTimeout(() => {
-        if (this.resignArmed) {
+        const btn = this.el.querySelector('.resign');
+        if (this.resignArmed && btn && !this.over) {
           this.resignArmed = false;
-          this.$('.resign').innerHTML = `${ICONS.flag}Resign`;
+          btn.innerHTML = `${ICONS.flag}Resign`;
         }
       }, 3000);
       return;
@@ -728,6 +778,7 @@ export class GameScreen {
 
   private finish(result: 'w' | 'l' | 'd', why: string, ev: ChatEvent) {
     this.over = true;
+    this.finalResult = result;
     this.token++;
     this.setThinking(false);
     clearTimeout(this.idleTimer);
@@ -735,7 +786,20 @@ export class GameScreen {
     progress.clearSavedGame();
     const plies = this.chess.history().length;
     const playerMoves = this.player === 'w' ? Math.ceil(plies / 2) : Math.floor(plies / 2);
-    const outcome = progress.recordResult(this.cat.id, result, this.player, playerMoves);
+    const outcome = progress.recordResult(this.cat.id, result, this.player, playerMoves, this.tookBack);
+    const vh = this.chess.history({ verbose: true });
+    const lastMv = vh[vh.length - 1];
+    achievements.onGameEnd({
+      catId: this.cat.id,
+      result,
+      color: this.player,
+      playerMoves,
+      roboElo: this.roboEloField(),
+      matePiece: result === 'w' && this.chess.isCheckmate() ? lastMv?.piece : undefined,
+      promoted: vh.some((m) => m.color === this.player && !!m.promotion),
+      tookBack: this.tookBack,
+      streak: outcome.streak,
+    });
     this.historyId = progress.addGame({
       catId: this.cat.id,
       color: this.player,
@@ -751,6 +815,7 @@ export class GameScreen {
     if (showAll) void this.sayAll(lines, ev);
     else this.say(rand(lines), ev);
     this.$('.resign').hidden = true;
+    this.$('.undo').hidden = true;
     setTimeout(() => this.showResult(result, why, outcome), 900);
     void this.runReview();
   }
@@ -777,6 +842,9 @@ export class GameScreen {
     }
     this.renderReviewBox();
     this.refresh(false);
+    if (!this.replay) {
+      achievements.onReview(this.finalResult === 'w', r.accuracy[this.player], r.moves.some((m) => m.color === this.player && m.cls === 'brilliant'));
+    }
   }
 
   /** The review summary in the result window: accuracy and how many moves of each kind. */
@@ -826,7 +894,8 @@ export class GameScreen {
       .map((c) => `<div class="rv-row"><span class="rv-n">${mine[c] || ''}</span><span class="rv-cls"><span class="cls-icon ${c}">${CLASS_INFO[c].symbol}</span>${CLASS_INFO[c].label}</span><span class="rv-n">${theirs[c] || ''}</span></div>`)
       .join('');
     panel.innerHTML = `
-      <div class="rp-head">${ICONS.star}<b>Game Review</b><button class="rp-close" title="Close the review">×</button></div>
+      <div class="rp-head">${ICONS.star}<b>Game Review</b><button class="ghost rp-pgn" title="Copy the game as PGN">Copy PGN</button><button class="rp-close" title="Close the review">×</button></div>
+      ${(() => { const o = openingName(this.chess.history()); return o ? `<div class="rp-open">${o}</div>` : ''; })()}
       <div class="rp-coach ${this.coach.who}">
         <img src="${coach.avatar}" alt="">
         <div class="rp-say"><div class="rp-cls"></div><div class="rp-text"></div></div>
@@ -848,6 +917,7 @@ export class GameScreen {
       </details>`;
     this.drawGraph();
     panel.querySelector('.rp-close')!.addEventListener('click', () => this.exitReview());
+    panel.querySelector('.rp-pgn')!.addEventListener('click', (e) => void this.copyPgn(e.currentTarget as HTMLButtonElement));
     panel.querySelector('.rp-prev')!.addEventListener('click', () => this.jumpKey(-1));
     panel.querySelector('.rp-next')!.addEventListener('click', () => this.jumpKey(1));
     panel.querySelector('.rp-try')!.addEventListener('click', () => this.startRetry());
@@ -857,6 +927,39 @@ export class GameScreen {
       this.goto(Math.round(((e as MouseEvent).clientX - box.left) / box.width * n));
     });
     this.goto(0);
+  }
+
+  /** The game as PGN, for other chess sites and apps. */
+  private pgn() {
+    const res = this.chess.isCheckmate() ? (this.chess.turn() === 'w' ? '0-1' : '1-0') : this.chess.isDraw() ? '1/2-1/2' : this.replay ? (this.replay.result === 'd' ? '1/2-1/2' : (this.replay.result === 'w') === (this.player === 'w') ? '1-0' : '0-1') : '*';
+    const cat = `${this.cat.name} (Cat Chess bot)`;
+    const date = new Date(this.replay?.date ?? Date.now());
+    const d = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
+    const g = new Chess();
+    for (const m of this.chess.history()) g.move(m);
+    g.setHeader('Event', 'Cat Chess');
+    g.setHeader('Date', d);
+    g.setHeader('White', this.player === 'w' ? 'You' : cat);
+    g.setHeader('Black', this.player === 'b' ? 'You' : cat);
+    g.setHeader('Result', res);
+    const op = openingName(this.chess.history());
+    if (op) g.setHeader('Opening', op);
+    return g.pgn() + (g.pgn().trim().endsWith(res) ? '' : ` ${res}`);
+  }
+
+  private async copyPgn(btn: HTMLButtonElement) {
+    const text = this.pgn();
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'Copied!';
+    } catch {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/x-chess-pgn' }));
+      a.download = `cat-chess-${this.cat.id}.pgn`;
+      a.click();
+      btn.textContent = 'Downloaded';
+    }
+    setTimeout(() => (btn.textContent = 'Copy PGN'), 1800);
   }
 
   private exitReview() {
@@ -1070,6 +1173,7 @@ export class GameScreen {
               <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span></div>
             </div>
             ${c.id === 'robo' ? `<div class="robo-note">Robo Cat set to ${eloLabel(c.elo)}</div>` : `<div class="stars">${starRow}</div>`}
+            ${this.tookBack && c.id !== 'robo' ? `<div class="tb-note">↶ Takeback used: no stars from this game</div>` : ''}
             ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${progress.totalStars()} of ${LADDER.length * 3}</div>` : ''}
             ${streakText}
             ${

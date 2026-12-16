@@ -19,7 +19,7 @@ export interface CoachSettings {
   spotFree: boolean;
 }
 
-export const COACH_CATS: CatId[] = ['sonny', 'nora', 'sleepy', 'lance', 'eric', 'toy', 'robo', 'hydra'];
+export const COACH_CATS: CatId[] = ['sonny', 'sonnyjr', 'nora', 'sleepy', 'lance', 'eric', 'babyeric', 'toy', 'robo', 'hydra'];
 
 export const DEFAULT_COACH: CoachSettings = {
   enabled: true,

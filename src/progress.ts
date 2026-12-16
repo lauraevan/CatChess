@@ -38,6 +38,8 @@ export interface SavedGame {
   moves: string[]; // UCI
   /** Robo Cat's strength for this game. */
   elo?: number;
+  /** A takeback was used (the game then gives no stars). */
+  tb?: boolean;
 }
 
 const KEY = 'catchess.progress.v1';
@@ -73,8 +75,8 @@ export function isBeaten(id: CatId) {
   return state.beaten.includes(id);
 }
 
-/** Cat Toy and Sleepy Nora are warm-ups. */
-export const WARMUPS: CatId[] = ['toy', 'sleepy'];
+/** Opponents that are not needed to wake the Hydra: the warm-ups and the kittens. */
+export const WARMUPS: CatId[] = ['toy', 'sleepy', 'babyeric', 'sonnyjr'];
 /** The four cats that guard the Hydra. */
 export const GUARDS = LADDER.filter((id) => id !== 'hydra' && !WARMUPS.includes(id));
 
@@ -91,6 +93,8 @@ export function stars(id: CatId): Star[] {
   return state.stars[id] ?? [];
 }
 
+export const maxStars = () => LADDER.length * 3;
+
 export function totalStars() {
   return LADDER.reduce((n, id) => n + stars(id).length, 0);
 }
@@ -104,7 +108,7 @@ export function record(id: CatId): Record3 {
 }
 
 /** Records a finished game: the result, any new stars and the win streak. */
-export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b', playerMoves: number): Outcome {
+export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b', playerMoves: number, noStars = false): Outcome {
   const r = record(id);
   r[result]++;
   state.records[id] = r;
@@ -121,7 +125,7 @@ export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b
     const earned: Star[] = ['win'];
     if (color === 'b') earned.push('black');
     if (playerMoves <= QUICK_MOVES) earned.push('quick');
-    for (const s of earned) if (!have.includes(s)) newStars.push(s);
+    if (!noStars) for (const s of earned) if (!have.includes(s)) newStars.push(s);
     state.stars[id] = [...have, ...newStars];
     state.streak++;
     state.bestStreak = Math.max(state.bestStreak, state.streak);

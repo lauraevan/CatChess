@@ -7,6 +7,7 @@ import { Board, type Square } from './board';
 import { ICONS } from './icons';
 import { play as sound } from './sound';
 import { confetti } from './confetti';
+import * as achievements from './achievements';
 import PUZZLES from './puzzles.json';
 
 export interface HomeHandlers {
@@ -112,7 +113,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
       <div class="hhero-text">
         <div class="kicker">${greet}</div>
         <h1>Play chess against <em>the cats.</em></h1>
-        <p class="sub">A chewed kiwi, four house cats (one of them very sleepy), a three-headed final boss and a robot you can set to any rating.</p>
+        <p class="sub">A chewed kiwi, a sleepy Nora, two kittens, four house cats, a three-headed final boss and a robot you can set to any rating.</p>
         <div class="hhero-cta">
           ${
             saved
@@ -158,6 +159,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
           <div><b>${progress.totalStars()}</b><small>/ ${LADDER.length * 3}</small><span>${ICONS.star} stars</span></div>
           <div><b>${beaten}</b><small>/ ${beatable.length}</small><span>${ICONS.paw} cats beaten</span></div>
           <div class="fire"><b>${st.streak}</b><small>best ${st.best}</small><span>${ICONS.fire} win streak</span></div>
+          <a class="aw-n" href="#awards"><b>${Object.keys(achievements.unlocked()).length}</b><small>/ ${achievements.ACHIEVEMENTS.length}</small><span>${ICONS.trophy} awards</span></a>
         </div>
         <div class="hladder">${ladder}</div>
       </section>
@@ -275,6 +277,7 @@ function puzzle(root: HTMLElement): () => void {
         savePuzzle(state);
         showStreak();
         confetti(70);
+        achievements.onPuzzle(state.streak);
       }
       solvedView(false);
       return;

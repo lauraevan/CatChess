@@ -7,13 +7,15 @@ Play chess against my cats. Climb the ladder, one cat at a time, until the final
 | 0 | **Cat Toy** | 100 | A chewed felt kiwi. Not a cat. Just wants to survive the game. |
 | 0 | **Sleepy Nora** | 150 | Nora after a nap: same horsey love, eyes mostly closed. A second warm-up (Maia 633 with 25% slips, between Cat Toy's and Nora's settings). |
 | 1 | **Nora** | 300 | Chaotic and excited. Has never once thought before moving. |
+| 🍼 | **Baby Eric** | 450 | Eric as a kitten. Big eyes, small paws, already loves sitting on things. (Maia 892 + 5% slips, between Nora's and Lance's settings.) |
 | 2 | **Lance** | 550 | Calm, smug, and confidently wrong. Every blunder was intentional. |
-| 3 | **Sonny** | 800 | Half asleep, until you hang a piece. |
-| 4 | **Eric** | 1039 | Twenty pounds of cat. Sits on the position until it gives up. |
+| 🍼 | **Sonny Jr.** | 800 | Sonny's kid: never stops running. Uses Sonny's old 800 setting (Maia 1270, measured). |
+| 3 | **Eric** | 1039 | Twenty pounds of cat. Sits on the position until it gives up. |
+| 4 | **Sonny** | 1400 | Half asleep, until you hang a piece. Now the strongest house cat (Maia 1897, estimated along the curve). |
 | 👑 | **The Hydra** | 1600 | Nora, Lance and Eric as one ancient, very wise, three-headed creature. |
 | 🤖 | **Robo Cat** | any | Practice opponent with a strength slider (0 to MAX). Below 1500 it plays human-style moves using the ladder's calibrated settings; from 1500 it is Stockfish limited by `UCI_Elo`, thinking 1.2–3.2 s a move so it plays up to its number; MAX is full-strength Stockfish at 4 s a move. No stars or streaks. |
 
-Beat a cat to unlock the next one. Beating Eric wakes the Hydra.
+Every cat is open from the start. Beating the four Hydra guards (Nora, Lance, Eric and Sonny) wakes the Hydra; the warm-ups and kittens are extra.
 
 The home page has a daily mate-in-one puzzle (365 positions taken from real games by `scripts/puzzles.mjs`, each with exactly one mating move), progress, Coach Sonny's tip of the day and recent games.
 
@@ -86,6 +88,7 @@ without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature
 - `src/game.ts`: the game screen, chatter and results
 - `src/main.ts`: routing, the Play page (cat picker), history, stats and the Hydra's entrance
 - `src/home.ts`: the home page and daily puzzle
+- `src/openings.ts`: opening names; `src/achievements.ts`: awards and toasts
 - `src/coach.ts`, `src/coachPage.ts`: coach settings, personalities and the Coach page
 - `scripts/elo/`: measures the cats against real chess.com games
 - `art/`: scripts that build the Hydra picture from the cat photos

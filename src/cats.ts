@@ -1,6 +1,6 @@
 import type { Style } from './engine/brain';
 
-export type CatId = 'toy' | 'sleepy' | 'nora' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo';
+export type CatId = 'toy' | 'sleepy' | 'nora' | 'babyeric' | 'sonnyjr' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo';
 export type HeadId = 'nora' | 'lance' | 'eric';
 
 /** Things that make a cat talk during a game. */
@@ -141,6 +141,36 @@ export const CATS: Cat[] = [
     },
   },
   {
+    id: 'babyeric',
+    name: 'Baby Eric',
+    elo: 450,
+    photo: p('babyeric'),
+    avatar: p('babyeric'),
+    tagline: 'Eric before he was twenty pounds. Big eyes. Big plans. Small paws.',
+    bio: 'This is Eric as a kitten, back when he still fit on one square. He already loved sitting on things and eating things, but he had not yet learned that the best move is usually to lie down on it.',
+    style: { kind: 'maia', elo: 892, temperature: 1, slip: 0.05 },
+    backup: { kind: 'beginner', grab: 0.9, look: 0.55, mateSeen: 0.7, noise: 45 },
+    fur: ['#5d4a3a'],
+    think: [1500, 4000],
+    lines: {
+      intro: ['*tiny mew*', 'hi. i am going to be very big one day.', 'is the board a snack? it looks like a snack.'],
+      start: ['i will sit on the middle. that is what big cats do.', '*wobbles onto the board*'],
+      catCapture: ['nom.', 'mine now. i am growing.', '*proud tiny chomp*'],
+      playerCapture: ['hey! that was my snack!', '*offended squeak*', 'when i am twenty pounds you will be sorry.'],
+      catCheck: ['check! did i do it right?', 'i bonked your king.'],
+      playerCheck: ['eep!', '*hides behind his own tail*'],
+      playerBlunder: ['ooh, free food!', '*eyes get even bigger*'],
+      catBlunder: ['oops. my paw is too small for this.', 'i fell off the square.', 'that piece was heavier than it looked.'],
+      catWinning: ['i am winning? i AM big!', 'one day i will sit on the whole board.'],
+      catLosing: ['i am still little. that is why.', '*sad tiny mew*', 'i need a nap and a snack. in that order.'],
+      idle: ['are you a big cat? you are slow like a big cat.', '*chases own tail while waiting*'],
+      win: ['I WON! I am basically twenty pounds now!', '*victory zoomies*'],
+      lose: ['good game. i will eat and grow and come back.', 'i am going to tell big Eric.'],
+      draw: ['a draw! we both get snacks!', 'nobody wins. everybody eats.'],
+      resign: ['you gave up? to a baby? wow.'],
+    },
+  },
+  {
     id: 'lance',
     name: 'Lance',
     elo: 550,
@@ -173,13 +203,13 @@ export const CATS: Cat[] = [
   {
     id: 'sonny',
     name: 'Sonny',
-    elo: 800,
+    elo: 1400,
     photo: p('sonny'),
     avatar: p('sonny'),
-    tagline: 'Half asleep. Fully dangerous when you slip up.',
+    tagline: 'Half asleep. Fully dangerous. The strongest of the house cats.',
     bio: 'Sonny plays every game from a nap. He looks like he is not paying attention. He is not. But the moment you hang a piece, his eyes open.',
-    style: { kind: 'maia', elo: 1270, temperature: 1 },
-    backup: { kind: 'attention', depth: 6, notice: 0.36, noticeSalient: 0.71, temperature: 60 },
+    style: { kind: 'maia', elo: 1897, temperature: 1 },
+    backup: { kind: 'attention', depth: 7, notice: 0.74, noticeSalient: 0.95, temperature: 55 },
     fur: ['#a39b90'],
     think: [2600, 7000],
     lines: {
@@ -198,6 +228,36 @@ export const CATS: Cat[] = [
       lose: ['gg. you earned that. i am going back to sleep.', 'ok you win. wake me up for a rematch.'],
       draw: ['a draw. fine by me. less work.'],
       resign: ['oh, you are done? cool. nap time.'],
+    },
+  },
+  {
+    id: 'sonnyjr',
+    name: 'Sonny Jr.',
+    elo: 800,
+    photo: p('sonnyjr'),
+    avatar: `${BASE}cats/sonnyjr-avatar.jpg`,
+    tagline: 'Sonny\'s kid. The exact opposite of sleepy. Has never stopped running.',
+    bio: 'Sonny Jr. has two speeds: zoom and asleep, and he is never asleep. He plays fast, attacks everything and leaps across the board like he leaps across the living room. Sometimes he lands. Sometimes he does not.',
+    style: { kind: 'maia', elo: 1270, temperature: 1 },
+    backup: { kind: 'attention', depth: 6, notice: 0.36, noticeSalient: 0.71, temperature: 60 },
+    fur: ['#7d7466'],
+    think: [900, 2400],
+    lines: {
+      intro: ['ZOOM. hi. ZOOM. chess? ZOOOOM.', 'dad says think first. i say GO.'],
+      start: ['3, 2, 1, GO GO GO', '*sprints across the board*'],
+      catCapture: ['GOT IT!', 'too slow!', '*pounce*'],
+      playerCapture: ['hey! i was gonna move that!', 'ok ok ok i have more pieces.', 'that is fine. ZOOM.'],
+      catCheck: ['CHECK! did you see how fast that was?', 'king! king! i see your king!'],
+      playerCheck: ['whoa whoa whoa', '*skids to a stop*'],
+      playerBlunder: ['FREE STUFF!', 'zoom zoom thank you!'],
+      catBlunder: ['i was going too fast...', 'missed the landing.', 'dad would have seen that. dad is asleep.'],
+      catWinning: ['i am winning AND i am fast!', 'can we play another one after? and another?'],
+      catLosing: ['i will just run faster.', 'hmm. dad never loses this fast.', '*slows down for one second*'],
+      idle: ['are you asleep? like dad?', 'hurry hurry hurry hurry', '*runs three laps of the room*'],
+      win: ['WIN! ZOOM! VICTORY LAP!', 'I am telling dad!'],
+      lose: ['good game! rematch? rematch? rematch?', 'ok. i will go run around and think about it.'],
+      draw: ['a draw? boring. AGAIN!', 'tie! zoom tie!'],
+      resign: ['you quit? i was not even tired!'],
     },
   },
   {
@@ -340,7 +400,7 @@ export const CATS: Cat[] = [
   },
 ];
 
-export const LADDER: CatId[] = ['toy', 'sleepy', 'nora', 'lance', 'sonny', 'eric', 'hydra'];
+export const LADDER: CatId[] = ['toy', 'sleepy', 'nora', 'babyeric', 'lance', 'sonnyjr', 'eric', 'sonny', 'hydra'];
 
 export function catById(id: CatId): Cat {
   return CATS.find((c) => c.id === id)!;

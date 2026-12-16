@@ -12,6 +12,27 @@ import { Board } from './board';
 import { CLASS_INFO, CLASS_ORDER } from './review';
 import { renderHome } from './home';
 import { renderCoachPage } from './coachPage';
+import { ACHIEVEMENTS, unlocked as unlockedAwards } from './achievements';
+
+/** The Awards page: every achievement, earned ones in colour with the date. */
+function renderAwards(): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'screen awards-page';
+  const have = unlockedAwards();
+  const got = ACHIEVEMENTS.filter((a) => have[a.id]).length;
+  const pct = Math.round((100 * got) / ACHIEVEMENTS.length);
+  el.innerHTML = `
+    <div class="aw-wrap">
+      <h1 class="page-title">${ICONS.trophy}Awards</h1>
+      <div class="aw-progress"><div><b>${got}</b> of ${ACHIEVEMENTS.length} unlocked</div><div class="aw-bar"><i style="width:${pct}%"></i></div></div>
+      <div class="aw-grid">${ACHIEVEMENTS.map((a) => {
+        const at = have[a.id];
+        const when = at ? new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+        return `<div class="aw ${a.tier} ${at ? 'on' : 'off'}"><div class="aw-badge"><span>${a.icon}</span></div><div class="aw-txt"><b>${a.name}</b><small>${a.desc}</small>${at ? `<em>${when}</em>` : ''}</div></div>`;
+      }).join('')}</div>
+    </div>`;
+  return el;
+}
 
 // The page: a sidebar (a tab bar on phones) and the current screen beside it.
 document.getElementById('app')!.outerHTML = `
@@ -23,6 +44,7 @@ document.getElementById('app')!.outerHTML = `
       <a class="nav-item" data-route="history" href="#history">${ICONS.history}<span>History</span></a>
       <a class="nav-item" data-route="stats" href="#stats">${ICONS.stats}<span>Stats</span></a>
       <a class="nav-item" data-route="coach" href="#coach">${ICONS.bulb}<span>Coach</span></a>
+      <a class="nav-item" data-route="awards" href="#awards">${ICONS.trophy}<span>Awards</span></a>
       <button class="nav-item settings-btn">${ICONS.settings}<span>Settings</span></button>
       <a class="ixl-btn" href="https://www.ixl.com/" rel="noopener" title="Go to IXL">IXL</a>
       <div class="nav-foot"></div>
@@ -38,7 +60,7 @@ window.addEventListener('catchess:progress', () => updateNav());
 /** Highlights the sidebar item for the current page and shows the player's stars and streak under it. */
 function updateNav() {
   const h = location.hash.slice(1);
-  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h === '' ? '' : 'cats';
+  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h === 'awards' ? 'awards' : h === '' ? '' : 'cats';
   document.querySelectorAll<HTMLElement>('.nav-item[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === section));
   const s = progress.streak();
   document.querySelector('.nav-foot')!.innerHTML =
@@ -61,6 +83,7 @@ function route() {
   if (h === 'history') return renderHistory();
   if (h === 'stats') return renderStats();
   if (h === 'coach') return show(renderCoachPage());
+  if (h === 'awards') return show(renderAwards());
   if (h.startsWith('replay-')) {
     const g = progress.gameById(h.slice(7));
     if (g) return openReplay(g);
@@ -149,8 +172,12 @@ function renderPlay(selected: CatId = defaultCat()) {
           <div class="bp-bio"></div>
           <div class="bp-extra"></div>
           <div class="bp-group">
-            <div class="bp-gtitle">Opponents <small>${guardsDone} of ${progress.GUARDS.length} cats beaten</small></div>
-            <div class="bp-grid guards"></div>
+            <div class="bp-gtitle">Warm-ups &amp; Kittens <small>just for fun and stars</small></div>
+            <div class="bp-grid guards warm"></div>
+          </div>
+          <div class="bp-group">
+            <div class="bp-gtitle">Hydra Guards <small>${guardsDone} of ${progress.GUARDS.length} beaten</small></div>
+            <div class="bp-grid guards main"></div>
           </div>
           <div class="bp-group">
             <div class="bp-gtitle">Practice <small>any strength</small></div>
@@ -198,8 +225,8 @@ function renderPlay(selected: CatId = defaultCat()) {
     b.addEventListener('click', () => select(id, true));
     return b;
   };
-  progress.WARMUPS.forEach((id) => $('.guards').append(tile(id)));
-  progress.GUARDS.forEach((id) => $('.guards').append(tile(id)));
+  progress.WARMUPS.forEach((id) => $('.guards.warm').append(tile(id)));
+  progress.GUARDS.forEach((id) => $('.guards.main').append(tile(id)));
   $('.bossgrid').append(tile('hydra'));
   $('.practice').append(tile('robo'));
 
