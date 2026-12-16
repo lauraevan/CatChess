@@ -1,5 +1,19 @@
 // All sounds are synthesized with Web Audio, so there are no audio files to license or load.
+import { get as settings } from './settings';
+
 let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+
+/** Everything plays through one gain node, so the volume setting covers every sound. */
+function out(c: AudioContext): GainNode {
+  if (!master) {
+    master = c.createGain();
+    master.connect(c.destination);
+  }
+  // Squared, so the slider feels even to the ear.
+  master.gain.value = Math.pow(settings().volume / 100, 2) * 1.4;
+  return master;
+}
 let muted = localStorage.getItem('catchess.muted') === '1';
 
 function ac(): AudioContext | null {
@@ -35,7 +49,7 @@ function knock(c: AudioContext, at: number, freq: number, gain: number, len = 0.
   bp.Q.value = 1.4;
   const g = c.createGain();
   g.gain.value = gain;
-  src.connect(bp).connect(g).connect(c.destination);
+  src.connect(bp).connect(g).connect(out(c));
   src.start(at);
   // A little body tone under the click.
   const o = c.createOscillator();
@@ -45,7 +59,7 @@ function knock(c: AudioContext, at: number, freq: number, gain: number, len = 0.
   const og = c.createGain();
   og.gain.setValueAtTime(gain * 0.5, at);
   og.gain.exponentialRampToValueAtTime(0.001, at + len);
-  o.connect(og).connect(c.destination);
+  o.connect(og).connect(out(c));
   o.start(at);
   o.stop(at + len);
 }
@@ -58,7 +72,7 @@ function tone(c: AudioContext, at: number, freq: number, dur: number, gain: numb
   g.gain.setValueAtTime(0.0001, at);
   g.gain.exponentialRampToValueAtTime(gain, at + 0.02);
   g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-  o.connect(g).connect(c.destination);
+  o.connect(g).connect(out(c));
   o.start(at);
   o.stop(at + dur + 0.05);
 }

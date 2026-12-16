@@ -1,5 +1,5 @@
 // The chessboard: rendering, animation, drag-and-drop, click-to-move, promotion picker and right-click arrows.
-import { pieceUrl as setUrl } from './settings';
+import { get as getSettings, pieceUrl as setUrl } from './settings';
 
 export type Color = 'w' | 'b';
 export type PieceCode = `${Color}${'P' | 'N' | 'B' | 'R' | 'Q' | 'K'}`;
@@ -313,6 +313,11 @@ export class Board {
   private tryMove(from: Square, to: Square): boolean {
     if (!this.cb.destinations(from).includes(to)) return false;
     if (this.cb.isPromotion(from, to)) {
+      if (getSettings().autoQueen) {
+        this.deselect();
+        this.cb.onMove(from, to, 'q');
+        return true;
+      }
       this.openPromo(from, to);
       return true;
     }

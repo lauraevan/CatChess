@@ -75,6 +75,10 @@ export const ICONS = {
   bulb: svg(
     `<path fill="currentColor" d="M12 2.5a7 7 0 0 1 4.2 12.6c-.7.5-1.2 1.3-1.2 2.2v.2H9v-.2c0-.9-.5-1.7-1.2-2.2A7 7 0 0 1 12 2.5zM9 19h6v.8a2.2 2.2 0 0 1-2.2 2.2h-1.6A2.2 2.2 0 0 1 9 19.8z"/>`,
   ),
+  /** A speaker with sound waves. */
+  sound: svg(
+    `<path fill="currentColor" d="M4 9.2h3.3L12 5v14l-4.7-4.2H4a1 1 0 0 1-1-1V10.2a1 1 0 0 1 1-1z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.6 7.6 0 0 1 0 11"/>`,
+  ),
   /** A pencil. */
   edit: svg(
     `<path fill="currentColor" d="M15.6 3.6a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8L9.2 19.6 4 21l1.4-5.2zM14.2 7.8l2 2"/><path fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.4" d="M13.8 5.4l4.8 4.8"/>`,

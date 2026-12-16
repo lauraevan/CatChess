@@ -1,3 +1,4 @@
+import { get as getSettings } from './settings';
 // The home page: a welcome with the next cat to play, a daily mate-in-one puzzle on a small board,
 // progress, Coach Sonny's tip of the day, recent games, Robo Cat and a word from the Hydra.
 import { Chess, type Square as CSquare } from 'chess.js';
@@ -68,6 +69,13 @@ function loadPuzzle(): PuzzleState {
 }
 const savePuzzle = (s: PuzzleState) => localStorage.setItem(PKEY, JSON.stringify(s));
 
+/** "Good evening" + name → "Good evening, Sam"; "Up late?" → "Up late, Sam?" */
+function greeting(greet: string, name: string): string {
+  if (!name) return greet;
+  const n = escapeHtml(name);
+  return greet.endsWith('?') ? `${greet.slice(0, -1)}, ${n}?` : `${greet}, ${n}`;
+}
+
 export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => void } {
   const el = document.createElement('div');
   el.className = 'screen home';
@@ -125,7 +133,7 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
       <header class="h2-top">
         <div class="h2-me">
           <div class="h2-av">${ICONS.you}</div>
-          <div><small>${greet}</small><b>Welcome back to Cat Chess</b></div>
+          <div><small>${greeting(greet, getSettings().name.trim())}</small><b>Welcome back to Cat Chess</b></div>
         </div>
         <div class="h2-chips">
           <a href="#stats" class="chip" title="Stars">${ICONS.star}<b>${progress.totalStars()}</b><small>/ ${progress.maxStars()}</small></a>

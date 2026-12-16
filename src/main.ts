@@ -5,13 +5,13 @@ import { GameScreen } from './game';
 import * as progress from './progress';
 import { play as sound } from './sound';
 import { applyBoardTheme, pieceUrl } from './settings';
-import { openSettings } from './settingsPanel';
 import { getEngine, loadMaia } from './engine/browser';
 import { ICONS } from './icons';
 import { Board } from './board';
 import { CLASS_INFO, CLASS_ORDER } from './review';
 import { renderHome } from './home';
 import { renderCoachPage } from './coachPage';
+import { renderSettingsPage } from './settingsPage';
 import { renderSandbox, saveSetup, type SandboxSetup } from './sandbox';
 import { ACHIEVEMENTS, unlocked as unlockedAwards } from './achievements';
 
@@ -47,14 +47,13 @@ document.getElementById('app')!.outerHTML = `
       <a class="nav-item" data-route="stats" href="#stats">${ICONS.stats}<span>Stats</span></a>
       <a class="nav-item" data-route="coach" href="#coach">${ICONS.bulb}<span>Coach</span></a>
       <a class="nav-item" data-route="awards" href="#awards">${ICONS.trophy}<span>Awards</span></a>
-      <button class="nav-item settings-btn">${ICONS.settings}<span>Settings</span></button>
+      <a class="nav-item" data-route="settings" href="#settings">${ICONS.settings}<span>Settings</span></a>
       <a class="ixl-btn" href="https://www.ixl.com/" rel="noopener" title="Go to IXL">IXL</a>
       <div class="nav-foot"></div>
     </nav>
     <main id="app"></main>
   </div>`;
 const app = document.getElementById('app')!;
-document.querySelector('.settings-btn')!.addEventListener('click', () => openSettings());
 // The IXL button leaves for ixl.com. Inside a frame (the artifact viewer) it opens a new tab instead.
 document.querySelector<HTMLAnchorElement>('.ixl-btn')!.target = window.top === window.self ? '_self' : '_blank';
 window.addEventListener('catchess:progress', () => updateNav());
@@ -62,7 +61,7 @@ window.addEventListener('catchess:progress', () => updateNav());
 /** Highlights the sidebar item for the current page and shows the player's stars and streak under it. */
 function updateNav() {
   const h = location.hash.slice(1);
-  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h === 'awards' ? 'awards' : h.startsWith('sandbox') ? 'sandbox' : h === '' ? '' : 'cats';
+  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h === 'awards' ? 'awards' : h.startsWith('sandbox') ? 'sandbox' : h === 'settings' ? 'settings' : h === '' ? '' : 'cats';
   document.querySelectorAll<HTMLElement>('.nav-item[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === section));
   const s = progress.streak();
   document.querySelector('.nav-foot')!.innerHTML =
@@ -86,6 +85,7 @@ function route() {
   if (h === 'stats') return renderStats();
   if (h === 'coach') return show(renderCoachPage());
   if (h === 'awards') return show(renderAwards());
+  if (h === 'settings') return show(renderSettingsPage());
   if (h === 'sandbox') {
     const page = renderSandbox({ play: startSandbox });
     return show(page.el, page.cleanup);

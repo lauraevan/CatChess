@@ -6,7 +6,7 @@ import { chooseMove, MATE_SCORE, type Decision } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
 import * as progress from './progress';
-import { onChange as onSettingsChange } from './settings';
+import { get as getSettings, onChange as onSettingsChange, playerName } from './settings';
 import { openSettings } from './settingsPanel';
 import { confetti } from './confetti';
 import { ICONS } from './icons';
@@ -186,7 +186,7 @@ export class GameScreen {
           <div class="pbar me">
             <div class="pav you">${ICONS.you}</div>
             <div class="pinfo">
-              <div class="pname">You</div>
+              <div class="pname">${escapeText(playerName())}</div>
               <div class="caps"></div>
             </div>
           </div>
@@ -325,7 +325,7 @@ export class GameScreen {
       };
       const fur = this.cat.fur;
       // The cat's paw pushes the piece (Cat Toy has no paws, so its pieces just slide).
-      if (fur?.length) {
+      if (fur?.length && getSettings().paws && getSettings().anim !== 'off') {
         const fromTop = this.board.getOrientation() === this.player;
         await this.board.paw(d.uci.slice(0, 2), d.uci.slice(2, 4), fur[Math.floor(Math.random() * fur.length)], fromTop, apply);
         if (token !== this.token) return;
@@ -750,7 +750,10 @@ export class GameScreen {
   /** Maybe says something for an event. Important events always speak. Returns whether it spoke. */
   private chat(ev: ChatEvent, important = false): boolean {
     this.movesSinceChat++;
-    if (!important && (this.movesSinceChat < 3 || Math.random() > 0.55)) return false;
+    const mode = getSettings().chatter;
+    if (mode === 'off' || (mode === 'quiet' && !important)) return false;
+    const [gap, chance] = mode === 'lots' ? [1, 0.85] : [3, 0.55];
+    if (!important && (this.movesSinceChat < gap || Math.random() > chance)) return false;
     const lines = this.cat.lines[ev];
     if (!lines?.length) return false;
     this.say(toLine(rand(lines)), ev);
@@ -789,7 +792,7 @@ export class GameScreen {
 
   private onResign() {
     if (this.over) return;
-    if (!this.resignArmed) {
+    if (!this.resignArmed && getSettings().confirmResign) {
       this.resignArmed = true;
       this.$('.resign').textContent = 'Really resign?';
       setTimeout(() => {
@@ -896,7 +899,7 @@ export class GameScreen {
           </div>
           <div class="result-body">
             <div class="versus">
-              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>You</span></div>
+              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>${escapeText(playerName())}</span></div>
               <span class="vs">vs</span>
               <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span></div>
             </div>
@@ -1277,7 +1280,7 @@ export class GameScreen {
           </div>
           <div class="result-body">
             <div class="versus">
-              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>You</span></div>
+              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>${escapeText(playerName())}</span></div>
               <span class="vs">vs</span>
               <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span></div>
             </div>

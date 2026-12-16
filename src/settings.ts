@@ -27,21 +27,67 @@ const KEY = 'catchess.settings.v2';
 const OLD_KEY = 'catchess.settings.v1';
 const BASE: string = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
-interface Settings {
+export type AnimSpeed = 'slow' | 'normal' | 'fast' | 'off';
+export type Chatter = 'lots' | 'normal' | 'quiet' | 'off';
+
+export interface Settings {
   pieces: PieceSet;
   board: BoardTheme;
+  /** Your name, for the greeting and your side of the board. Empty means "You". */
+  name: string;
+  coords: boolean;
+  legalDots: boolean;
+  lastMove: boolean;
+  anim: AnimSpeed;
+  autoQueen: boolean;
+  confirmResign: boolean;
+  paws: boolean;
+  chatter: Chatter;
+  confetti: boolean;
+  volume: number; // 0-100
 }
 
+export const DEFAULTS: Settings = {
+  pieces: 'staunty',
+  board: 'meadow',
+  name: '',
+  coords: true,
+  legalDots: true,
+  lastMove: true,
+  anim: 'normal',
+  autoQueen: false,
+  confirmResign: true,
+  paws: true,
+  chatter: 'normal',
+  confetti: true,
+  volume: 80,
+};
+
 function load(): Settings {
-  const d: Settings = { pieces: 'staunty', board: 'meadow' };
+  const d: Settings = { ...DEFAULTS };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? { pieces: JSON.parse(localStorage.getItem(OLD_KEY) ?? '{}').pieces };
     if (PIECE_SETS.some((p) => p.id === s.pieces)) d.pieces = s.pieces;
     if (BOARD_THEMES.some((b) => b.id === s.board)) d.board = s.board;
+    if (typeof s.name === 'string') d.name = s.name.slice(0, 20);
+    for (const k of ['coords', 'legalDots', 'lastMove', 'autoQueen', 'confirmResign', 'paws', 'confetti'] as const) if (typeof s[k] === 'boolean') d[k] = s[k];
+    if (['slow', 'normal', 'fast', 'off'].includes(s.anim)) d.anim = s.anim;
+    if (['lots', 'normal', 'quiet', 'off'].includes(s.chatter)) d.chatter = s.chatter;
+    if (typeof s.volume === 'number') d.volume = Math.max(0, Math.min(100, s.volume));
   } catch {
     /* defaults */
   }
   return d;
+}
+
+/** The player's name for display: their own, or "You". */
+export function playerName(): string {
+  return state.name.trim() || 'You';
+}
+
+/** Puts every setting back to how it started. */
+export function resetSettings() {
+  set({ ...DEFAULTS });
 }
 
 const state = load();
@@ -73,8 +119,21 @@ export function pieceUrl(code: string, set: PieceSet = state.pieces) {
   return `${BASE}pieces/${set}/${code}.svg`;
 }
 
+const ANIM_MS: Record<AnimSpeed, number> = { slow: 380, normal: 240, fast: 120, off: 0 };
+
+/** How long a piece takes to slide, in ms (0 when animations are off). */
+export function animMs(): number {
+  return ANIM_MS[state.anim];
+}
+
 export function applyBoardTheme() {
   const t = BOARD_THEMES.find((b) => b.id === state.board)!;
-  document.documentElement.style.setProperty('--light-sq', t.light);
-  document.documentElement.style.setProperty('--dark-sq', t.dark);
+  const root = document.documentElement;
+  root.style.setProperty('--light-sq', t.light);
+  root.style.setProperty('--dark-sq', t.dark);
+  root.style.setProperty('--move-ms', `${ANIM_MS[state.anim]}ms`);
+  root.classList.toggle('no-coords', !state.coords);
+  root.classList.toggle('no-dots', !state.legalDots);
+  root.classList.toggle('no-lastmove', !state.lastMove);
+  root.classList.toggle('no-anim', state.anim === 'off');
 }

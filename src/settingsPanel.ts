@@ -16,6 +16,7 @@ export function openSettings() {
       <div class="set-boards"></div>
       <div class="set-label">Sound</div>
       <button class="set-sound ghost"></button>
+      <a class="set-more" href="#settings">All settings ›</a>
     </div>`;
   const render = () => {
     const s = get();
@@ -32,7 +33,7 @@ export function openSettings() {
   render();
   root.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    if (t === root || t.closest('.x')) return root.remove();
+    if (t === root || t.closest('.x') || t.closest('.set-more')) return root.remove();
     const p = t.closest<HTMLElement>('[data-p]');
     const b = t.closest<HTMLElement>('[data-b]');
     if (p) set({ pieces: p.dataset.p as never });
