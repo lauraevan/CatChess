@@ -8,6 +8,7 @@ import { ICONS } from './icons';
 import { play as sound } from './sound';
 import { confetti } from './confetti';
 import * as achievements from './achievements';
+import { coachSettings } from './coach';
 import PUZZLES from './puzzles.json';
 
 export interface HomeHandlers {
@@ -91,102 +92,126 @@ export function renderHome(h: HomeHandlers): { el: HTMLElement; cleanup: () => v
     return `<a class="lad ${cls}" href="#${id}" title="${hidden ? '???' : `${c.name} (${c.elo})`}">
       <span class="lad-av"><img src="${c.avatar}" alt="">${progress.isBeaten(id) ? '<i class="tick">✓</i>' : ''}${unlocked ? '' : `<i class="lk">${ICONS.lock}</i>`}</span>
       <small>${hidden ? '????' : c.elo}</small></a>`;
-  }).join('<i class="lad-link"></i>');
+  }).join('');
 
-  const recent = games
-    .slice(0, 4)
+  const rows = games
+    .slice(0, 6)
     .map((g) => {
       const c = CATS.find((x) => x.id === g.catId)!;
       const word = g.result === 'w' ? 'Won' : g.result === 'l' ? 'Lost' : 'Draw';
       const when = new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      return `<a class="rg ${g.result} ${g.catId}" href="#replay-${g.id}">
-        <img src="${c.avatar}" alt=""><span class="rg-n">${c.name} <small>${eloLabel(g.elo ?? c.elo)}</small></span>
-        <span class="rg-r">${word}</span><small class="rg-d">${when}</small></a>`;
+      const acc = g.accuracy ? g.accuracy[g.color].toFixed(1) : '–';
+      return `<a class="gt-row ${g.result} ${g.catId}" href="#replay-${g.id}">
+        <span class="gt-opp"><img src="${c.avatar}" alt=""><span><b>${c.name}</b><small>${eloLabel(g.elo ?? c.elo)}</small></span></span>
+        <span class="gt-res"><i></i>${word}</span>
+        <span class="gt-acc">${acc}</span>
+        <span class="gt-mv">${Math.ceil(g.moves.length / 2)}</span>
+        <span class="gt-date">${when}</span>
+        <span class="gt-go">Review</span></a>`;
     })
     .join('');
 
   const hour = new Date().getHours();
-  const greet = hour < 5 ? 'Up late?' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
+  const greet = hour < 5 ? 'Up late?' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const pz = loadPuzzle();
+  const coach = coachSettings();
+  const coachName = coach.nickname.trim() || catById(coach.who).name;
+  const last = games[0];
+  const lastCat = last ? CATS.find((x) => x.id === last.catId)! : null;
+  const savedName = saved ? (saved.catId === 'robo' ? 'Robo Cat' : catById(saved.catId).name) : '';
 
   el.innerHTML = `
-    <section class="hhero ${next}">
-      <div class="hhero-text">
-        <div class="kicker">${greet}</div>
-        <h1>Play chess against <em>the cats.</em></h1>
-        <p class="sub">A chewed kiwi, a sleepy Nora, two kittens, four house cats, a three-headed final boss and a robot you can set to any rating.</p>
-        <div class="hhero-cta">
-          ${
-            saved
-              ? `<button class="primary big resume">${ICONS.play}<span>Continue vs ${saved.catId === 'robo' ? 'Robo Cat' : catById(saved.catId).name}</span></button>
-                 <button class="ghost big choose">Choose a cat</button>`
-              : `<button class="primary big go-next">${ICONS.play}<span>${allDone ? 'Play Robo Cat' : `Play ${nc.name}`}</span></button>
-                 <button class="ghost big choose">All cats</button>`
-          }
+    <div class="h2-wrap">
+      <header class="h2-top">
+        <div class="h2-me">
+          <div class="h2-av">${ICONS.you}</div>
+          <div><small>${greet}</small><b>Welcome back to Cat Chess</b></div>
         </div>
-      </div>
-      <div class="hhero-cat">
-        <div class="hc-bubble">${escapeHtml(heroLine)}</div>
-        <img class="hc-photo" src="${nc.avatar}" alt="">
-        <div class="hc-name">${allDone ? 'You beat everyone.' : 'Next up'} <b>${nc.name}</b> <span>${eloLabel(nc.elo)}</span></div>
-      </div>
-      <div class="parade" aria-hidden="true">${LADDER.filter((id) => id !== 'hydra' || progress.isUnlocked('hydra'))
-        .concat('robo')
-        .map((id, i) => `<img src="${catById(id).avatar}" style="--i:${i}" alt="">`)
-        .join('')}</div>
-    </section>
+        <div class="h2-chips">
+          <a href="#stats" class="chip" title="Stars">${ICONS.star}<b>${progress.totalStars()}</b><small>/ ${progress.maxStars()}</small></a>
+          <a href="#stats" class="chip fire" title="Win streak">${ICONS.fire}<b>${st.streak}</b><small>streak</small></a>
+          <a href="#awards" class="chip gold" title="Awards">${ICONS.trophy}<b>${Object.keys(achievements.unlocked()).length}</b><small>/ ${achievements.ACHIEVEMENTS.length}</small></a>
+        </div>
+      </header>
 
-    <div class="home-grid">
-      <section class="hcard puzzle">
-        <header><h2>${ICONS.target}Daily Puzzle</h2><span class="pz-streak" title="Days in a row">${ICONS.fire}<b></b></span></header>
-        <div class="pz-body">
-          <div class="pz-board"></div>
-          <div class="pz-side">
-            <div class="pz-title">Mate in 1</div>
-            <div class="pz-turn"></div>
-            <div class="pz-msg"></div>
-            <div class="pz-acts">
-              <button class="ghost pz-answer" hidden>Show answer</button>
-              <button class="primary pz-next" hidden>Another one</button>
+      <div class="h2-main">
+        <div class="h2-left">
+          <section class="h2-next ${saved ? saved.catId : next}">
+            <div class="h2-lamp" aria-hidden="true"></div>
+            <div class="h2-photo"><img src="${saved ? (saved.catId === 'robo' ? roboCat().avatar : catById(saved.catId).avatar) : nc.avatar}" alt=""></div>
+            <div class="h2-info">
+              <div class="h2-kicker">${saved ? 'Game in progress' : allDone ? 'You beat everyone' : 'Next up'}</div>
+              <h1>${saved ? savedName : nc.name} <span>${saved ? '' : eloLabel(nc.elo)}</span></h1>
+              <div class="h2-bubble">${escapeHtml(saved ? '...where were we?' : heroLine)}</div>
+              <div class="h2-cta">
+                ${
+                  saved
+                    ? `<button class="primary big resume">${ICONS.play}<span>Continue game</span></button>`
+                    : `<button class="primary big go-next">${ICONS.play}<span>Play ${allDone ? 'Robo Cat' : nc.name}</span></button>`
+                }
+                <button class="ghost big choose">All cats</button>
+              </div>
             </div>
-            <small class="pz-src">From a real game between people.</small>
+          </section>
+
+          <div class="h2-tiles">
+            <a class="tile2 t-play" href="#cats"><span class="t-ic">${ICONS.paw}</span><span><b>Play Cats</b><small>${beaten} of ${beatable.length} beaten</small></span></a>
+            <a class="tile2 t-puzzle" href="#" data-jump="puzzle"><span class="t-ic">${ICONS.target}</span><span><b>Daily Puzzle</b><small>${pz.solved ? 'Solved today ✓' : 'Unsolved today'}</small></span></a>
+            <a class="tile2 t-robo" href="#robo"><span class="t-ic"><img src="${catById('robo').avatar}" alt=""></span><span><b>Robo Cat</b><small>Any rating, 0 – MAX</small></span></a>
+            ${
+              last && lastCat
+                ? `<a class="tile2 t-review" href="#replay-${last.id}"><span class="t-ic">${ICONS.star}</span><span><b>Review last game</b><small>vs ${lastCat.name} · ${last.result === 'w' ? 'Won' : last.result === 'l' ? 'Lost' : 'Draw'}</small></span></a>`
+                : `<a class="tile2 t-review" href="#coach"><span class="t-ic">${ICONS.bulb}</span><span><b>Your Coach</b><small>Coach ${escapeHtml(coachName)}</small></span></a>`
+            }
           </div>
+
+          <section class="card2 h2-games">
+            <header><h2>${ICONS.history}Recent Games</h2>${games.length ? '<a href="#history" class="more">View all ›</a>' : ''}</header>
+            ${
+              rows
+                ? `<div class="gt"><div class="gt-head"><span>Opponent</span><span>Result</span><span>Accuracy</span><span>Moves</span><span>Date</span><span></span></div>${rows}</div>`
+                : `<div class="gt-empty">${ICONS.paw}<div><b>No games yet.</b> Your first one is waiting. ${escapeHtml(nc.name)} is ready when you are.</div></div>`
+            }
+          </section>
         </div>
-      </section>
 
-      <section class="hcard prog">
-        <header><h2>${ICONS.trophy}Your Progress</h2><a href="#stats" class="more">Stats ›</a></header>
-        <div class="pg-nums">
-          <div><b>${progress.totalStars()}</b><small>/ ${LADDER.length * 3}</small><span>${ICONS.star} stars</span></div>
-          <div><b>${beaten}</b><small>/ ${beatable.length}</small><span>${ICONS.paw} cats beaten</span></div>
-          <div class="fire"><b>${st.streak}</b><small>best ${st.best}</small><span>${ICONS.fire} win streak</span></div>
-          <a class="aw-n" href="#awards"><b>${Object.keys(achievements.unlocked()).length}</b><small>/ ${achievements.ACHIEVEMENTS.length}</small><span>${ICONS.trophy} awards</span></a>
-        </div>
-        <div class="hladder">${ladder}</div>
-      </section>
+        <aside class="h2-right">
+          <section class="card2 puzzle" id="puzzle">
+            <header><h2>${ICONS.target}Daily Puzzle</h2><span class="pz-streak" title="Days in a row">${ICONS.fire}<b></b></span></header>
+            <div class="pz-board"></div>
+            <div class="pz-info">
+              <div><span class="pz-title">Mate in 1</span><span class="pz-turn"></span></div>
+              <div class="pz-msg"></div>
+              <div class="pz-acts">
+                <button class="ghost pz-answer" hidden>Show answer</button>
+                <button class="primary pz-next" hidden>Another one</button>
+              </div>
+            </div>
+          </section>
 
-      <section class="hcard tip">
-        <img src="${catById('sonny').avatar}" alt="">
-        <div><h3>Coach Sonny's tip of the day</h3><p>${pick(TIPS, today())}</p></div>
-      </section>
+          <section class="card2 prog">
+            <header><h2>${ICONS.trophy}Cat Ladder</h2><a href="#stats" class="more">Stats ›</a></header>
+            <div class="lad-grid">${ladder}</div>
+          </section>
 
-      <section class="hcard recent">
-        <header><h2>${ICONS.history}Recent Games</h2>${games.length ? '<a href="#history" class="more">All ›</a>' : ''}</header>
-        <div class="rg-list">${recent || `<div class="rg-empty">No games yet. Your first one is waiting.</div>`}</div>
-      </section>
+          <section class="card2 tip2 ${coach.who}">
+            <img src="${catById(coach.who).avatar}" alt="">
+            <div><h3>Coach ${escapeHtml(coachName)}'s tip</h3><p>${pick(TIPS, today())}</p></div>
+          </section>
 
-      <a class="hcard robo-card robo" href="#robo">
-        <img src="${catById('robo').avatar}" alt="">
-        <div><h3>Robo Cat <span>0 – MAX</span></h3><p>Practice at any rating you like. Slide it all the way up and it plays like Stockfish.</p></div>
-        <span class="go">›</span>
-      </a>
-
-      <section class="hcard wisdom ${progress.isUnlocked('hydra') ? '' : 'veiled'}">
-        <img src="${hydra.avatar}" alt="">
-        <div><blockquote>“${escapeHtml(wisdom.text)}”</blockquote>
-        <cite>${progress.isUnlocked('hydra') ? '— the Hydra' : '— something on the windowsill'}</cite></div>
-      </section>
+          <section class="card2 wisdom2 ${progress.isUnlocked('hydra') ? '' : 'veiled'}">
+            <img src="${hydra.avatar}" alt="">
+            <div><blockquote>“${escapeHtml(wisdom.text)}”</blockquote>
+            <cite>${progress.isUnlocked('hydra') ? '— the Hydra' : '— something on the windowsill'}</cite></div>
+          </section>
+        </aside>
+      </div>
     </div>`;
 
+  el.querySelector('[data-jump="puzzle"]')!.addEventListener('click', (e) => {
+    e.preventDefault();
+    el.querySelector('#puzzle')!.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => el.querySelector<T>(q)!;
   $('.choose').addEventListener('click', () => h.go('cats'));
   el.querySelector('.resume')?.addEventListener('click', () => h.resume());
