@@ -23,9 +23,9 @@ A limited-time event with its own section at the top of the Play page and its ow
 
 | Opponent | Elo | Personality |
 |----------|-----|-------------|
-| **Polite Cat** | 500 | Smiles, apologises, takes your queen anyway. |
-| **Big Eyes** | 850 | Has never blinked. "i saw that." |
-| **Spinning Cat** | 1150 | Stands still, then spins. Oiia. |
+| **Beluga** | 500 | Smiles, apologises, takes your queen anyway. |
+| **Mei Mei** | 850 | Has never blinked. "i saw that." |
+| **Oiao** | 1150 | Stands still, then spins. Oiia. |
 | **Nyan Cat** | 1500 | The event boss. Rainbow, fast, never stops. |
 
 Event stars and two awards (Pardon Me, Meme Lord). When the event ends the section disappears; past results stay in History and Stats. Add `?eventNow=2027-02-02` to the address to preview the end.
