@@ -21,10 +21,29 @@ export interface GameHandlers {
   history(): void;
   /** A new game against the same cat at once, in the player's usual colour. */
   rematch(id: CatId): void;
+  /** Sandbox: open the board editor on this position, keeping the cat and colour. */
+  editBoard?(fen: string, catId: CatId, color: Color): void;
+  /** Sandbox: play the same starting position again. */
+  sandboxAgain?(fen: string, catId: CatId, color: Color): void;
+}
+
+/** A sandbox game starts from a position the player set up: no stars, no history. */
+export interface SandboxOpts {
+  fen: string;
 }
 
 const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const START_COUNT: Record<string, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+const countPieces = (c: Chess) => {
+  const n: Record<string, number> = {};
+  for (const row of c.board()) for (const p of row) if (p) n[p.color + p.type] = (n[p.color + p.type] ?? 0) + 1;
+  return n;
+};
+const SANDBOX_LINES = [
+  'who put these pieces here. was it you. it was you.',
+  'interesting board. i will be pretending this is normal.',
+  'a custom position. i have a custom plan: win.',
+  'i see what you did there. i am still going to play.',
+];
 
 const rand = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -60,6 +79,10 @@ export class GameScreen {
   private keyHandler = (e: KeyboardEvent) => this.onKey(e);
   private unsubscribe: () => void = () => {};
 
+  /** Where the game began: the normal start, or a sandbox position. */
+  private startFen = new Chess().fen();
+  private startCount: Record<string, number> = {};
+
   private $ = <T extends HTMLElement = HTMLElement>(sel: string) => this.el.querySelector(sel) as T;
 
   constructor(
@@ -69,11 +92,17 @@ export class GameScreen {
     resumeMoves: string[] = [],
     /** A finished game to look back at, from the History page. */
     private replay: progress.GameRecord | null = null,
+    private sandbox: SandboxOpts | null = null,
   ) {
+    if (sandbox) {
+      this.chess = new Chess(sandbox.fen);
+      this.startFen = sandbox.fen;
+    }
+    this.startCount = countPieces(new Chess(this.startFen));
     this.cat = catId === 'robo' ? roboCat(replay?.elo ?? roboElo()) : catById(catId);
     this.player = color;
     this.el = document.createElement('div');
-    this.el.className = `screen game ${this.cat.id} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''}`;
+    this.el.className = `screen game ${this.cat.id} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''} ${sandbox ? 'sandbox-game' : ''}`;
     this.el.innerHTML = this.template();
     this.board = new Board(this.$('.board-wrap'), {
       destinations: (from) => this.destinations(from),
@@ -81,7 +110,7 @@ export class GameScreen {
       onMove: (from, to, promo) => this.playerMove(from, to, promo),
     });
     this.board.setOrientation(color);
-    if (resumeMoves.length && !replay) this.tookBack = !!progress.loadGame()?.tb;
+    if (resumeMoves.length && !replay && !sandbox) this.tookBack = !!progress.loadGame()?.tb;
     for (const uci of resumeMoves) {
       try {
         this.chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -114,6 +143,10 @@ export class GameScreen {
     this.refresh(false);
     void getEngine().newGame();
     if (resumeMoves.length) this.say({ text: '...where were we?' }, 'start');
+    else if (sandbox) {
+      sound('start');
+      this.say({ text: rand(SANDBOX_LINES) }, 'start');
+    }
     else {
       sound('start');
       this.chat('start', true);
@@ -135,7 +168,7 @@ export class GameScreen {
     const c = this.cat;
     return `
       <header class="topbar">
-        <button class="ghost back" title="Back to the cats">‹ Cats</button>
+        <button class="ghost back" title="Back">${this.sandbox ? '‹ Sandbox' : '‹ Cats'}</button>
         <div class="title">Cat Chess</div>
         <div class="spacer"></div>
         <button class="ghost gear" title="Settings">⚙︎</button>
@@ -185,6 +218,7 @@ export class GameScreen {
           </div>
           <div class="actions">
             <button class="ghost flip" title="Flip board">${ICONS.flip}Flip</button>
+            ${this.sandbox ? `<button class="ghost edit-board" title="Change the pieces on the board">${ICONS.edit}Edit board</button>` : ''}
             <button class="ghost undo" title="Take back your last move. Using it means no stars for this game.">↶ Undo</button>
             <button class="danger resign">${ICONS.flag}Resign</button>
           </div>
@@ -194,7 +228,8 @@ export class GameScreen {
   }
 
   private bind() {
-    this.$('.back').addEventListener('click', () => this.handlers.home());
+    this.$('.back').addEventListener('click', () => (this.sandbox ? this.openEditor() : this.handlers.home()));
+    this.el.querySelector('.edit-board')?.addEventListener('click', () => this.openEditor());
     this.$('.gear').addEventListener('click', () => openSettings());
     this.$('.flip').addEventListener('click', () => {
       this.board.setOrientation(this.board.getOrientation() === 'w' ? 'b' : 'w');
@@ -341,7 +376,14 @@ export class GameScreen {
     void byPlayer;
   }
 
+  /** Sandbox: back to the board editor with the position as it stands now. */
+  private openEditor() {
+    this.token++;
+    this.handlers.editBoard?.(this.chess.fen(), this.cat.id, this.player);
+  }
+
   private saveProgress() {
+    if (this.sandbox) return;
     progress.saveGame({ catId: this.cat.id, color: this.player, moves: this.chess.history({ verbose: true }).map((m) => m.lan), elo: this.roboEloField(), tb: this.tookBack || undefined });
   }
 
@@ -394,7 +436,7 @@ export class GameScreen {
   private shownChess(): Chess {
     if (this.viewPly === null) return this.chess;
     const hist = this.chess.history({ verbose: true });
-    const c = new Chess();
+    const c = new Chess(this.startFen);
     for (let i = 0; i < this.viewPly; i++) c.move(hist[i].san);
     return c;
   }
@@ -617,7 +659,7 @@ export class GameScreen {
       const them = color === 'w' ? 'b' : 'w';
       const list: string[] = [];
       for (const t of ['p', 'n', 'b', 'r', 'q']) {
-        const missing = Math.max(0, START_COUNT[t] - (counts[them + t] ?? 0));
+        const missing = Math.max(0, (this.startCount[them + t] ?? 0) - (counts[them + t] ?? 0));
         for (let i = 0; i < missing; i++) list.push(them + t.toUpperCase());
       }
       return list;
@@ -641,10 +683,15 @@ export class GameScreen {
     const hist = this.chess.history();
     const cur = this.viewPly ?? hist.length;
     let html = '';
-    for (let i = 0; i < hist.length; i += 2) {
-      html += `<div class="row"><span class="num">${i / 2 + 1}.</span>`;
+    // A sandbox game can start with Black to move: its first row then has an empty White cell.
+    const [, firstTurn, , , , firstNum] = this.startFen.split(' ');
+    const off = firstTurn === 'b' ? 1 : 0;
+    const num0 = Number(firstNum) || 1;
+    for (let i = -off; i < hist.length; i += 2) {
+      html += `<div class="row"><span class="num">${(i + off) / 2 + num0}.</span>`;
       for (const j of [i, i + 1]) {
-        if (j < hist.length) {
+        if (j < 0) html += '<span class="san skip">…</span>';
+        else if (j < hist.length) {
           const rm = this.review?.moves[j];
           const icon = rm ? `<span class="cls-icon ${rm.cls}" title="${CLASS_INFO[rm.cls].label}">${CLASS_INFO[rm.cls].symbol}</span>` : '';
           html += `<span class="san ${cur === j + 1 ? 'cur' : ''}" data-ply="${j + 1}">${icon}${hist[j]}</span>`;
@@ -653,7 +700,7 @@ export class GameScreen {
       }
       html += '</div>';
     }
-    const name = openingName(hist.slice(0, cur));
+    const name = this.sandbox ? 'Sandbox position' : openingName(hist.slice(0, cur));
     const op = this.$('.opening');
     op.hidden = !name;
     op.textContent = name ?? '';
@@ -783,6 +830,10 @@ export class GameScreen {
     this.setThinking(false);
     clearTimeout(this.idleTimer);
     this.board.setInteractive(null);
+    if (this.sandbox) {
+      this.finishSandbox(result, why, ev);
+      return;
+    }
     progress.clearSavedGame();
     const plies = this.chess.history().length;
     const playerMoves = this.player === 'w' ? Math.ceil(plies / 2) : Math.floor(plies / 2);
@@ -820,6 +871,64 @@ export class GameScreen {
     void this.runReview();
   }
 
+  /** The end of a sandbox game: no stars, streak, history or awards. */
+  private finishSandbox(result: 'w' | 'l' | 'd', why: string, ev: ChatEvent) {
+    if (result === 'w') confetti(80);
+    sound(result === 'w' ? 'win' : result === 'l' ? 'lose' : 'move');
+    this.say(rand(this.cat.lines[ev].map(toLine)), ev);
+    this.$('.resign').hidden = true;
+    this.$('.undo').hidden = true;
+    setTimeout(() => this.showSandboxResult(result, why), 900);
+    void this.runReview();
+  }
+
+  private showSandboxResult(result: 'w' | 'l' | 'd', why: string) {
+    const c = this.cat;
+    const head = result === 'w' ? 'You won!' : result === 'l' ? `${c.name} won` : 'Draw';
+    const root = this.$('.modal-root');
+    root.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal result ${result}">
+          <div class="result-top">
+            <button class="x" title="Close">×</button>
+            <div class="result-head">${result === 'w' ? ICONS.trophy : ''}${head}</div>
+            <div class="result-why">${why}</div>
+          </div>
+          <div class="result-body">
+            <div class="versus">
+              <div class="vs-p ${result === 'w' ? 'win' : ''}"><div class="vs-av you">${ICONS.you}</div><span>You</span></div>
+              <span class="vs">vs</span>
+              <div class="vs-p ${result === 'l' ? 'win' : ''}"><img class="vs-av" src="${c.avatar}" alt=""><span>${c.name} <small>${eloLabel(c.elo)}</small></span></div>
+            </div>
+            <div class="robo-note">Sandbox game: just for fun, no stars</div>
+            <div class="review-box"></div>
+            <div class="result-actions">
+              <button class="primary big review" ${this.review ? '' : 'disabled'}>${ICONS.star}Game Review</button>
+              <div class="ra-row">
+                <button class="ghost edit">${ICONS.edit}Edit board</button>
+                <button class="ghost again">Play again</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const close = () => (root.innerHTML = '');
+    root.querySelector('.x')!.addEventListener('click', close);
+    root.querySelector('.review')!.addEventListener('click', () => {
+      close();
+      this.enterReview();
+    });
+    this.renderReviewBox();
+    const again = () => this.handlers.sandboxAgain?.(this.startFen, c.id, this.player);
+    root.querySelector('.again')!.addEventListener('click', again);
+    root.querySelector('.edit')!.addEventListener('click', () => this.openEditor());
+    const acts = this.$('.actions');
+    acts.innerHTML = `<button class="ghost review2" ${this.review ? '' : 'disabled'}>${ICONS.star}Review</button><button class="primary again2">Play again</button><button class="ghost edit2">${ICONS.edit}Edit board</button>`;
+    acts.querySelector('.review2')!.addEventListener('click', () => this.enterReview());
+    acts.querySelector('.again2')!.addEventListener('click', again);
+    acts.querySelector('.edit2')!.addEventListener('click', () => this.openEditor());
+  }
+
   /** Rates every move once the game is over (Stockfish, a second or so per ten moves). */
   private async runReview() {
     const token = this.token;
@@ -842,7 +951,7 @@ export class GameScreen {
     }
     this.renderReviewBox();
     this.refresh(false);
-    if (!this.replay) {
+    if (!this.replay && !this.sandbox) {
       achievements.onReview(this.finalResult === 'w', r.accuracy[this.player], r.moves.some((m) => m.color === this.player && m.cls === 'brilliant'));
     }
   }
@@ -895,7 +1004,7 @@ export class GameScreen {
       .join('');
     panel.innerHTML = `
       <div class="rp-head">${ICONS.star}<b>Game Review</b><button class="ghost rp-pgn" title="Copy the game as PGN">Copy PGN</button><button class="rp-close" title="Close the review">×</button></div>
-      ${(() => { const o = openingName(this.chess.history()); return o ? `<div class="rp-open">${o}</div>` : ''; })()}
+      ${(() => { const o = this.sandbox ? null : openingName(this.chess.history()); return o ? `<div class="rp-open">${o}</div>` : ''; })()}
       <div class="rp-coach ${this.coach.who}">
         <img src="${coach.avatar}" alt="">
         <div class="rp-say"><div class="rp-cls"></div><div class="rp-text"></div></div>
@@ -935,14 +1044,14 @@ export class GameScreen {
     const cat = `${this.cat.name} (Cat Chess bot)`;
     const date = new Date(this.replay?.date ?? Date.now());
     const d = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
-    const g = new Chess();
+    const g = new Chess(this.startFen);
     for (const m of this.chess.history()) g.move(m);
     g.setHeader('Event', 'Cat Chess');
     g.setHeader('Date', d);
     g.setHeader('White', this.player === 'w' ? 'You' : cat);
     g.setHeader('Black', this.player === 'b' ? 'You' : cat);
     g.setHeader('Result', res);
-    const op = openingName(this.chess.history());
+    const op = this.sandbox ? null : openingName(this.chess.history());
     if (op) g.setHeader('Opening', op);
     return g.pgn() + (g.pgn().trim().endsWith(res) ? '' : ` ${res}`);
   }

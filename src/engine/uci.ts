@@ -13,6 +13,9 @@ export class UciEngine implements Analyser {
   private limited: boolean | null = null;
   private elo: number | null = null;
   private multipv = 1;
+  /** Set once the engine has crashed: every waiting and later job then fails at once. */
+  private dead: Error | null = null;
+  private waiting = new Set<(e: Error) => void>();
 
   constructor(private t: Transport) {
     t.onLine((line) => this.listeners.slice().forEach((l) => l(line)));
@@ -24,17 +27,31 @@ export class UciEngine implements Analyser {
   }
 
   private until(cmd: string, done: (line: string) => boolean, each?: (line: string) => void): Promise<string> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      if (this.dead) return reject(this.dead);
+      const fail = (e: Error) => {
+        this.listeners = this.listeners.filter((x) => x !== l);
+        reject(e);
+      };
+      this.waiting.add(fail);
       const l = (line: string) => {
         each?.(line);
         if (done(line)) {
           this.listeners = this.listeners.filter((x) => x !== l);
+          this.waiting.delete(fail);
           resolve(line);
         }
       };
       this.listeners.push(l);
       this.t.send(cmd);
     });
+  }
+
+  /** The engine stopped working (it crashed): fail every job so nothing waits forever. */
+  kill(reason = 'engine stopped') {
+    this.dead = new Error(reason);
+    this.waiting.forEach((f) => f(this.dead!));
+    this.waiting.clear();
   }
 
   private isReady() {

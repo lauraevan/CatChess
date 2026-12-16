@@ -76,7 +76,7 @@ export async function reviewGame(
   opts: { depth?: number; onProgress?: (done: number, total: number) => void; cancelled?: () => boolean } = {},
 ): Promise<Review | null> {
   const depth = opts.depth ?? 11;
-  const game = new Chess();
+  const game = new Chess(history[0]?.before);
   const fens = [game.fen()];
   for (const m of history) {
     game.move(m.san);

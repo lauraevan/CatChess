@@ -75,4 +75,12 @@ export const ICONS = {
   bulb: svg(
     `<path fill="currentColor" d="M12 2.5a7 7 0 0 1 4.2 12.6c-.7.5-1.2 1.3-1.2 2.2v.2H9v-.2c0-.9-.5-1.7-1.2-2.2A7 7 0 0 1 12 2.5zM9 19h6v.8a2.2 2.2 0 0 1-2.2 2.2h-1.6A2.2 2.2 0 0 1 9 19.8z"/>`,
   ),
+  /** A pencil. */
+  edit: svg(
+    `<path fill="currentColor" d="M15.6 3.6a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8L9.2 19.6 4 21l1.4-5.2zM14.2 7.8l2 2"/><path fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.4" d="M13.8 5.4l4.8 4.8"/>`,
+  ),
+  /** A sand bucket with a spade. */
+  sandbox: svg(
+    `<path fill="currentColor" d="M5 8.5h11l-1.4 11.2a1.8 1.8 0 0 1-1.8 1.6H8.2a1.8 1.8 0 0 1-1.8-1.6z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 8.5a4.5 4.5 0 0 1 9 0M18.5 3v9.5"/><path fill="currentColor" d="M16.6 12h3.8l-.6 3.2a1.3 1.3 0 0 1-2.6 0z"/>`,
+  ),
 } as const;

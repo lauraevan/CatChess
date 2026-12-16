@@ -13,7 +13,16 @@ export function getEngine(): UciEngine {
     const data = String(e.data);
     for (const line of data.split('\n')) if (line) subs.forEach((s) => s(line));
   };
-  engine = new UciEngine({ send: (c) => worker.postMessage(c), onLine: (cb) => subs.push(cb) });
+  const eng = new UciEngine({ send: (c) => worker.postMessage(c), onLine: (cb) => subs.push(cb) });
+  // If Stockfish crashes, drop this worker: the next call starts a fresh one.
+  worker.onerror = (e) => {
+    e.preventDefault();
+    console.warn('Stockfish stopped; starting a new one next time', e.message);
+    worker.terminate();
+    if (engine === eng) engine = null;
+    eng.kill();
+  };
+  engine = eng;
   return engine;
 }
 

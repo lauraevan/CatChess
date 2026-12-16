@@ -90,6 +90,7 @@ without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature
 - `src/home.ts`: the home page and daily puzzle
 - `src/openings.ts`: opening names; `src/achievements.ts`: awards and toasts
 - `src/coach.ts`, `src/coachPage.ts`: coach settings, personalities and the Coach page
+- `src/sandbox.ts`: the Sandbox board editor (any pieces, any cat, no stars). Stockfish only accepts positions where every extra queen, rook, bishop or knight has a missing pawn to account for it, so the editor checks that
 - `scripts/elo/`: measures the cats against real chess.com games
 - `art/`: scripts that build the Hydra picture from the cat photos
 

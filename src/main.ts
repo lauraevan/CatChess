@@ -12,6 +12,7 @@ import { Board } from './board';
 import { CLASS_INFO, CLASS_ORDER } from './review';
 import { renderHome } from './home';
 import { renderCoachPage } from './coachPage';
+import { renderSandbox, saveSetup, type SandboxSetup } from './sandbox';
 import { ACHIEVEMENTS, unlocked as unlockedAwards } from './achievements';
 
 /** The Awards page: every achievement, earned ones in colour with the date. */
@@ -41,6 +42,7 @@ document.getElementById('app')!.outerHTML = `
       <a class="brand" href="#">${ICONS.logo}<span>Cat Chess</span></a>
       <a class="nav-item" data-route="" href="#">${ICONS.home}<span>Home</span></a>
       <a class="nav-item" data-route="cats" href="#cats">${ICONS.play}<span>Play</span></a>
+      <a class="nav-item" data-route="sandbox" href="#sandbox">${ICONS.sandbox}<span>Sandbox</span></a>
       <a class="nav-item" data-route="history" href="#history">${ICONS.history}<span>History</span></a>
       <a class="nav-item" data-route="stats" href="#stats">${ICONS.stats}<span>Stats</span></a>
       <a class="nav-item" data-route="coach" href="#coach">${ICONS.bulb}<span>Coach</span></a>
@@ -60,7 +62,7 @@ window.addEventListener('catchess:progress', () => updateNav());
 /** Highlights the sidebar item for the current page and shows the player's stars and streak under it. */
 function updateNav() {
   const h = location.hash.slice(1);
-  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h === 'awards' ? 'awards' : h === '' ? '' : 'cats';
+  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h === 'awards' ? 'awards' : h.startsWith('sandbox') ? 'sandbox' : h === '' ? '' : 'cats';
   document.querySelectorAll<HTMLElement>('.nav-item[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === section));
   const s = progress.streak();
   document.querySelector('.nav-foot')!.innerHTML =
@@ -84,6 +86,14 @@ function route() {
   if (h === 'stats') return renderStats();
   if (h === 'coach') return show(renderCoachPage());
   if (h === 'awards') return show(renderAwards());
+  if (h === 'sandbox') {
+    const page = renderSandbox({ play: startSandbox });
+    return show(page.el, page.cleanup);
+  }
+  if (h === 'sandbox-play') {
+    if (current) return;
+    return navigate('sandbox');
+  }
   if (h.startsWith('replay-')) {
     const g = progress.gameById(h.slice(7));
     if (g) return openReplay(g);
@@ -387,6 +397,25 @@ function startGame(id: CatId, color: 'w' | 'b', moves: string[] = []) {
   show(g.el);
   current = g;
   if (location.hash !== '#play') location.hash = 'play';
+}
+
+const sandboxHandlers = () => ({
+  home,
+  playCat,
+  history,
+  rematch,
+  editBoard: (fen: string, catId: CatId, color: 'w' | 'b') => {
+    saveSetup({ fen, player: color, catId });
+    navigate('sandbox');
+  },
+  sandboxAgain: (fen: string, catId: CatId, color: 'w' | 'b') => startSandbox({ fen, player: color, catId }),
+});
+
+function startSandbox(s: SandboxSetup) {
+  const g = new GameScreen(s.catId, s.player, sandboxHandlers(), [], null, { fen: s.fen });
+  show(g.el);
+  current = g;
+  if (location.hash !== '#sandbox-play') location.hash = 'sandbox-play';
 }
 
 function openReplay(rec: progress.GameRecord) {
