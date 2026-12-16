@@ -123,7 +123,7 @@ export class GameScreen {
     this.bind();
     document.addEventListener('keydown', this.keyHandler);
     this.unsubscribe = onSettingsChange(() => {
-      this.board.refreshPieceImages();
+      this.syncBlind();
       this.renderBars();
     });
     this.setupCoach(!!replay);
@@ -142,6 +142,7 @@ export class GameScreen {
       });
       return;
     }
+    this.syncBlind();
     this.refresh(false);
     void getEngine().newGame();
     if (resumeMoves.length) this.say({ text: '...where were we?' }, 'start');
@@ -154,6 +155,12 @@ export class GameScreen {
       this.chat('start', true);
     }
     this.nextTurn();
+  }
+
+  /** Blindfold only while the game is being played: finished games and reviews show the real pieces. */
+  private syncBlind() {
+    this.board.blind = this.over ? 'off' : getSettings().blindfold;
+    this.board.refreshPieceImages();
   }
 
   destroy() {
@@ -851,6 +858,7 @@ export class GameScreen {
   private finish(result: 'w' | 'l' | 'd', why: string, ev: ChatEvent) {
     this.over = true;
     this.finalResult = result;
+    this.syncBlind();
     this.token++;
     this.setThinking(false);
     clearTimeout(this.idleTimer);

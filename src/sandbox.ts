@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { catById, eloLabel, LADDER, ROBO_MAX, roboElo, setRoboElo, type CatId } from './cats';
 import * as progress from './progress';
-import { pieceUrl } from './settings';
+import { boardPieceUrl, pieceUrl, type Blindfold } from './settings';
 import { ICONS } from './icons';
 import { play as sound } from './sound';
 import { EXTRA_KINDS, inCheck, status, type CPiece, type CState, type ExtraKind, type Kind } from './engine/customRules';
@@ -230,19 +230,22 @@ export function checkPosition(sq: Record<string, string>, turn: Color, mods: Rec
 }
 
 /** A piece image with its colour, hit pips and size, for the editor and the custom game. */
-export function pieceHtml(code: string, m: Mods | undefined, hpNow?: number): string {
-  const tint = m?.tint ? ` style="--tint:${m.tint};--pimg:url(&quot;${new URL(pieceUrl(code), location.href).href}&quot;)"` : '';
+export function pieceHtml(code: string, m: Mods | undefined, hpNow?: number, blind: Blindfold = 'off'): string {
+  // Blindfold shows a paw print (or nothing) and hides the extra-move badges, which would give the piece away.
+  const url = boardPieceUrl(code, blind);
+  const tint = m?.tint ? ` style="--tint:${m.tint};--pimg:url(&quot;${new URL(url, location.href).href}&quot;)"` : '';
   const max = m?.hp ?? 1;
   const hp = hpNow ?? max;
   // Up to 5 hits show as dots; more show as a heart with a number.
   const pips =
-    max <= 1
+    max <= 1 || blind === 'hidden'
       ? ''
       : max <= 5
         ? `<span class="hp">${Array.from({ length: max }, (_, i) => `<i class="${i < hp ? 'on' : ''}"></i>`).join('')}</span>`
         : `<span class="hp num" title="${hp} of ${max} hits left">♥ ${hp < max ? `${hp}/${max}` : max}</span>`;
-  const extra = m?.extra?.length ? `<span class="xm">${m.extra.map((k) => `<img src="${pieceUrl((code[0] === 'w' ? 'w' : 'b') + k.toUpperCase())}" alt="">`).join('')}</span>` : '';
-  return `<span class="pc-wrap${m?.tint ? ` tinted${code[0] === 'b' ? ' tint-dark' : ''}` : ''}"${tint}><img src="${pieceUrl(code)}" alt="" draggable="false"></span>${pips}${extra}`;
+  const extra =
+    m?.extra?.length && blind === 'off' ? `<span class="xm">${m.extra.map((k) => `<img src="${pieceUrl((code[0] === 'w' ? 'w' : 'b') + k.toUpperCase())}" alt="">`).join('')}</span>` : '';
+  return `<span class="pc-wrap${m?.tint ? ` tinted${code[0] === 'b' ? ' tint-dark' : ''}` : ''}"${tint}><img src="${url}" alt="" draggable="false"></span>${pips}${extra}`;
 }
 
 export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLElement; cleanup: () => void } {

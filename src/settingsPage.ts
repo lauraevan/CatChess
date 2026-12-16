@@ -1,5 +1,5 @@
 // The Settings page: profile, board and pieces (with a live preview), gameplay, the cats, sound and your data.
-import { BOARD_THEMES, PIECE_SETS, get, pieceUrl, resetSettings, set, type Settings } from './settings';
+import { BOARD_THEMES, PIECE_SETS, boardPieceUrl, get, pieceUrl, resetSettings, set, type Settings } from './settings';
 import { isMuted, play, setMuted } from './sound';
 import { ICONS } from './icons';
 
@@ -42,6 +42,8 @@ export function renderSettingsPage(): HTMLElement {
             <div class="st-boards"></div>
             <h3>Piece set</h3>
             <div class="st-pieces"></div>
+            <div class="st-row"><span class="st-l"><b>Blindfold</b><small>Play from memory: in games your pieces and the cat's show as paw prints, or not at all. The real pieces come back when the game ends.</small></span>
+              ${seg('blindfold', [['off', 'Off'], ['paws', 'Paws'], ['hidden', 'Hidden']])}</div>
             <h3>On the board</h3>
             ${sw('coords', 'Coordinates', 'Letters and numbers on the edge squares')}
             ${sw('legalDots', 'Show legal moves', 'Dots where the picked-up piece can go')}
@@ -110,7 +112,7 @@ export function renderSettingsPage(): HTMLElement {
         if (sq === PREVIEW_SEL) cls.push('sel');
         if (s.legalDots && PREVIEW_DESTS.includes(sq)) cls.push(p ? 'cap' : 'dot');
         const coords = s.coords ? `${f === 0 ? `<i class="rk">${r}</i>` : ''}${r === 1 ? `<i class="fl">${'abcdefgh'[f]}</i>` : ''}` : '';
-        html += `<div class="${cls.join(' ')}">${coords}${p ? `<img src="${pieceUrl(p)}" alt="">` : ''}</div>`;
+        html += `<div class="${cls.join(' ')}">${coords}${p ? `<img src="${boardPieceUrl(p)}" alt="">` : ''}</div>`;
       }
     $('.st-pv').innerHTML = html;
   }
@@ -124,7 +126,7 @@ export function renderSettingsPage(): HTMLElement {
       (p) => `<button data-p="${p.id}" class="${s.pieces === p.id ? 'sel' : ''}"><span class="pv"><img src="${pieceUrl('wN', p.id)}" alt=""><img src="${pieceUrl('bQ', p.id)}" alt=""></span>${p.name}</button>`,
     ).join('');
     el.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((i) => (i.checked = !!s[i.dataset.k as keyof Settings]));
-    const segVal: Record<string, string> = { anim: s.anim, chatter: s.chatter, color: localStorage.getItem('catchess.color') ?? 'r' };
+    const segVal: Record<string, string> = { blindfold: s.blindfold, anim: s.anim, chatter: s.chatter, color: localStorage.getItem('catchess.color') ?? 'r' };
     el.querySelectorAll<HTMLElement>('.st-seg').forEach((g) => g.querySelectorAll<HTMLElement>('button').forEach((b) => b.classList.toggle('sel', b.dataset.v === segVal[g.dataset.k!])));
     const name = $<HTMLInputElement>('.st-name');
     if (document.activeElement !== name) name.value = s.name;

@@ -1,5 +1,5 @@
 // The chessboard: rendering, animation, drag-and-drop, click-to-move, promotion picker and right-click arrows.
-import { get as getSettings, pieceUrl as setUrl } from './settings';
+import { boardPieceUrl, get as getSettings, pieceUrl as setUrl, type Blindfold } from './settings';
 
 export type Color = 'w' | 'b';
 export type PieceCode = `${Color}${'P' | 'N' | 'B' | 'R' | 'Q' | 'K'}`;
@@ -95,7 +95,16 @@ export class Board {
 
   /** Redraws every piece with the current piece set. */
   refreshPieceImages() {
-    for (const p of this.pieces) p.el.style.backgroundImage = `url(${pieceUrl(p.code)})`;
+    for (const p of this.pieces) {
+      p.el.style.backgroundImage = `url(${this.url(p.code)})`;
+      if (p.el.classList.contains('tinted')) p.el.style.setProperty('--pimg', `url("${new URL(this.url(p.code), location.href).href}")`);
+    }
+  }
+
+  /** Blindfold for this board ('off' shows real pieces). Games turn it on from the settings while they are being played. */
+  blind: Blindfold = 'off';
+  private url(code: PieceCode) {
+    return boardPieceUrl(code, this.blind);
   }
 
   /** Sandbox colours: a tint per square, painted over the piece standing there. */
@@ -106,7 +115,7 @@ export class Board {
       p.el.classList.toggle('tint-dark', !!t && p.code[0] === 'b');
       if (t) {
         p.el.style.setProperty('--tint', t);
-        p.el.style.setProperty('--pimg', `url("${new URL(pieceUrl(p.code), location.href).href}")`);
+        p.el.style.setProperty('--pimg', `url("${new URL(this.url(p.code), location.href).href}")`);
       }
     }
   }
@@ -251,7 +260,7 @@ export class Board {
   private makePiece(code: PieceCode, sq: Square): PieceEl {
     const el = document.createElement('div');
     el.className = 'piece';
-    el.style.backgroundImage = `url(${pieceUrl(code)})`;
+    el.style.backgroundImage = `url(${this.url(code)})`;
     this.place(el, sq);
     this.piecesEl.append(el);
     return { el, code, sq };

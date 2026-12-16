@@ -4,7 +4,7 @@ import { catById, eloLabel, roboCat, roboElo, toLine, type Cat, type CatId, type
 import { ICONS } from './icons';
 import { play as sound } from './sound';
 import { confetti } from './confetti';
-import { get as getSettings, playerName } from './settings';
+import { get as getSettings, onChange as onSettingsChange, playerName } from './settings';
 import { openSettings } from './settingsPanel';
 import { pieceHtml, type Mods } from './sandbox';
 import { apply, inCheck, legalMoves, moveText, status, type Applied, type CMove, type CPiece, type CState, type Side } from './engine/customRules';
@@ -79,13 +79,21 @@ export class CustomGame {
     this.el.className = `screen game sandbox-game custom-game ${this.cat.id}`;
     this.el.innerHTML = this.template();
     this.bind();
+    this.unsubscribe = onSettingsChange(() => this.render());
     this.render();
     sound('start');
     this.say(rand(LINES));
     this.nextTurn();
   }
 
+  private unsubscribe: () => void = () => {};
+  /** Blindfold only while playing; a finished game shows the real pieces. */
+  private get blind() {
+    return this.over ? 'off' : getSettings().blindfold;
+  }
+
   destroy() {
+    this.unsubscribe();
     this.token++;
     this.drag?.ghost.remove();
   }
@@ -204,7 +212,7 @@ export class CustomGame {
       seen.add(key);
       let pe = layer.querySelector<HTMLElement>(`[data-id="${key}"]`);
       const code = p.color + p.kind.toUpperCase();
-      const content = pieceHtml(code, modsOf(p), p.hp);
+      const content = pieceHtml(code, modsOf(p), p.hp, this.blind);
       if (!pe) {
         pe = document.createElement('div');
         pe.dataset.id = key;
@@ -335,7 +343,7 @@ export class CustomGame {
     if (this.selected !== p.id) this.select(p);
     const ghost = document.createElement('div');
     ghost.className = `cg-ghost ${p.size > 1 ? 'giant' : ''} ${p.size === 3 ? 'huge' : ''}`;
-    ghost.innerHTML = pieceHtml(p.color + p.kind.toUpperCase(), modsOf(p), p.hp);
+    ghost.innerHTML = pieceHtml(p.color + p.kind.toUpperCase(), modsOf(p), p.hp, this.blind);
     const cell = this.$('.cg-board').getBoundingClientRect().width / 8;
     ghost.style.width = ghost.style.height = `${cell * p.size}px`;
     this.drag = { id: p.id, ghost, offF: f - p.f, offR: r - p.r, moved: false };
