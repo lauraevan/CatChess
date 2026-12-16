@@ -22,14 +22,16 @@ export interface GameHandlers {
   /** A new game against the same cat at once, in the player's usual colour. */
   rematch(id: CatId): void;
   /** Sandbox: open the board editor on this position, keeping the cat and colour. */
-  editBoard?(fen: string, catId: CatId, color: Color): void;
+  editBoard?(fen: string, catId: CatId, color: Color, tints?: Record<string, string>): void;
   /** Sandbox: play the same starting position again. */
-  sandboxAgain?(fen: string, catId: CatId, color: Color): void;
+  sandboxAgain?(fen: string, catId: CatId, color: Color, tints?: Record<string, string>): void;
 }
 
 /** A sandbox game starts from a position the player set up: no stars, no history. */
 export interface SandboxOpts {
   fen: string;
+  /** Piece colours from the editor, by square at the start. */
+  tints?: Record<string, string>;
 }
 
 const VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -379,7 +381,7 @@ export class GameScreen {
   /** Sandbox: back to the board editor with the position as it stands now. */
   private openEditor() {
     this.token++;
-    this.handlers.editBoard?.(this.chess.fen(), this.cat.id, this.player);
+    this.handlers.editBoard?.(this.chess.fen(), this.cat.id, this.player, this.sandbox?.tints ? this.tintsAt(this.chess.history().length) : undefined);
   }
 
   private saveProgress() {
@@ -441,6 +443,25 @@ export class GameScreen {
     return c;
   }
 
+  /** Where each coloured piece is after `ply` moves: colours travel with their pieces. */
+  private tintsAt(ply: number): Record<string, string> {
+    const t: Record<string, string> = { ...(this.sandbox?.tints ?? {}) };
+    for (const m of this.chess.history({ verbose: true }).slice(0, ply)) {
+      const mine = t[m.from];
+      delete t[m.from];
+      delete t[m.to];
+      if (m.isEnPassant()) delete t[m.to[0] + m.from[1]];
+      const rank = m.from[1];
+      const rook = m.isKingsideCastle() ? ['h' + rank, 'f' + rank] : m.isQueensideCastle() ? ['a' + rank, 'd' + rank] : null;
+      if (rook && t[rook[0]]) {
+        t[rook[1]] = t[rook[0]];
+        delete t[rook[0]];
+      }
+      if (mine) t[m.to] = mine;
+    }
+    return t;
+  }
+
   private refresh(animate: boolean) {
     const c = this.shownChess();
     const hist = c.history({ verbose: true });
@@ -451,6 +472,7 @@ export class GameScreen {
       for (const row of c.board()) for (const p of row) if (p && p.type === 'k' && p.color === turn) check = p.square;
     }
     this.board.setPosition(c.fen(), { lastMove: last ? [last.from, last.to] : null, check, animate });
+    if (this.sandbox?.tints) this.board.setTints(this.tintsAt(hist.length));
     this.board.setInteractive(this.viewPly === null && !this.over && this.chess.turn() === this.player ? this.player : null);
     this.el.classList.toggle('viewing-history', this.viewPly !== null);
     this.renderReviewMarks(hist.length);
@@ -922,7 +944,7 @@ export class GameScreen {
       this.enterReview();
     });
     this.renderReviewBox();
-    const again = () => this.handlers.sandboxAgain?.(this.startFen, c.id, this.player);
+    const again = () => this.handlers.sandboxAgain?.(this.startFen, c.id, this.player, this.sandbox?.tints);
     root.querySelector('.again')!.addEventListener('click', again);
     root.querySelector('.edit')!.addEventListener('click', () => this.openEditor());
     const acts = this.$('.actions');

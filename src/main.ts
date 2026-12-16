@@ -12,7 +12,8 @@ import { CLASS_INFO, CLASS_ORDER } from './review';
 import { renderHome } from './home';
 import { renderCoachPage } from './coachPage';
 import { renderSettingsPage } from './settingsPage';
-import { renderSandbox, saveSetup, type SandboxSetup } from './sandbox';
+import { hasRuleMods, renderSandbox, saveSetup, setupState, stateToSetup, tintsOf, type SandboxSetup } from './sandbox';
+import { CustomGame } from './customGame';
 import { ACHIEVEMENTS, unlocked as unlockedAwards } from './achievements';
 
 /** The Awards page: every achievement, earned ones in colour with the date. */
@@ -69,7 +70,7 @@ function updateNav() {
     `<div class="nf fire">${ICONS.fire}<b>${s.streak}</b><small>streak</small></div>`;
 }
 applyBoardTheme();
-let current: GameScreen | null = null;
+let current: { destroy(): void } | null = null;
 
 // ---------- routing: #  →  home, #nora  →  pre-game, #play  →  the current game ----------
 
@@ -404,15 +405,30 @@ const sandboxHandlers = () => ({
   playCat,
   history,
   rematch,
-  editBoard: (fen: string, catId: CatId, color: 'w' | 'b') => {
-    saveSetup({ fen, player: color, catId });
+  editBoard: (fen: string, catId: CatId, color: 'w' | 'b', tints?: Record<string, string>) => {
+    saveSetup({ fen, player: color, catId, mods: tints ? Object.fromEntries(Object.entries(tints).map(([sq, tint]) => [sq, { tint }])) : undefined });
     navigate('sandbox');
   },
-  sandboxAgain: (fen: string, catId: CatId, color: 'w' | 'b') => startSandbox({ fen, player: color, catId }),
+  sandboxAgain: (fen: string, catId: CatId, color: 'w' | 'b', tints?: Record<string, string>) =>
+    startSandbox({ fen, player: color, catId, mods: tints ? Object.fromEntries(Object.entries(tints).map(([sq, tint]) => [sq, { tint }])) : undefined }),
 });
 
 function startSandbox(s: SandboxSetup) {
-  const g = new GameScreen(s.catId, s.player, sandboxHandlers(), [], null, { fen: s.fen });
+  if (hasRuleMods(s.mods)) {
+    // Custom pieces: their own rules, board and brain.
+    const g = new CustomGame(setupState(s), s.player, s.catId, {
+      editBoard: (st, player, catId) => {
+        saveSetup(stateToSetup(st, player, catId));
+        navigate('sandbox');
+      },
+      again: () => startSandbox(s),
+    });
+    show(g.el);
+    current = g;
+    if (location.hash !== '#sandbox-play') location.hash = 'sandbox-play';
+    return;
+  }
+  const g = new GameScreen(s.catId, s.player, sandboxHandlers(), [], null, { fen: s.fen, tints: tintsOf(s.mods) });
   show(g.el);
   current = g;
   if (location.hash !== '#sandbox-play') location.hash = 'sandbox-play';

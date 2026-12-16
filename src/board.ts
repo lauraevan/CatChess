@@ -98,6 +98,19 @@ export class Board {
     for (const p of this.pieces) p.el.style.backgroundImage = `url(${pieceUrl(p.code)})`;
   }
 
+  /** Sandbox colours: a tint per square, painted over the piece standing there. */
+  setTints(tints: Record<string, string> | null) {
+    for (const p of this.pieces) {
+      const t = tints?.[p.sq];
+      p.el.classList.toggle('tinted', !!t);
+      p.el.classList.toggle('tint-dark', !!t && p.code[0] === 'b');
+      if (t) {
+        p.el.style.setProperty('--tint', t);
+        p.el.style.setProperty('--pimg', `url("${new URL(pieceUrl(p.code), location.href).href}")`);
+      }
+    }
+  }
+
   setOrientation(c: Color) {
     this.orientation = c;
     this.el.classList.toggle('flipped', c === 'b');
