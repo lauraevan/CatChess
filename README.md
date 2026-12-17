@@ -23,7 +23,7 @@ A limited-time event with its own section at the top of the Play page and its ow
 
 | Opponent | Elo | Personality |
 |----------|-----|-------------|
-| **Mittens** | "1" | A sweet little kitten with big sad eyes (drawing by the site's owner). Rated 1. Actually full-strength Stockfish (about 3400). Open from the start; +100 coins if you ever win. |
+| **Mittens** | "1" | A sweet little kitten with big sad eyes (drawing by the site's owner). Rated 1. Open from the start; +100 coins for a win. |
 | **Beluga** | 500 | Smiles, apologises, takes your queen anyway. |
 | **Mei Mei** | 850 | Has never blinked. "i saw that." |
 | **Oiao** | 1150 | Stands still, then spins. Oiia. |

@@ -208,7 +208,7 @@ function renderPlay(selected: CatId = defaultCat()) {
                 return `<div class="mc-goal ${done ? 'done' : ''}"><div class="mc-gt"><span>${done ? '✓' : '🔒'} ${label} <small>for good</small></span><small>${done ? 'Unlocked! Pick it in Settings' : `${have} / ${need}`}</small></div><div class="mc-bar"><i style="width:${Math.min(100, (100 * have) / (need as number))}%"></i></div></div>`;
               }).join('')}
             </div>
-            <div class="me-note">Limited time! Beat each meme cat to unlock the next. Mittens is open from the start. He is rated 1. Totally safe. Their games use the space board and meme pieces. Takebacks earn no coins.</div>
+            <div class="me-note">Limited time! Beat each meme cat to unlock the next. Mittens is open from the start. He is only rated 1! Their games use the space board and meme pieces. Takebacks earn no coins.</div>
           </div>`
               : ''
           }
