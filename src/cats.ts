@@ -523,8 +523,8 @@ export const CATS: Cat[] = [
     id: 'mittens',
     name: 'Mittens',
     elo: 1,
-    photo: p('mittens'),
-    avatar: p('mittens'),
+    photo: p('mittens-2'),
+    avatar: p('mittens-2'),
     tagline: 'Rated 1. Totally harmless. Look at those eyes.',
     bio: 'Mittens is a tiny kitten with big sad eyes and a rating of 1. Surely the easiest game of the event. (Mittens plays at full engine strength, around 3400. Nobody who checked the rating has recovered.)',
     // Full-strength Stockfish (the same as Robo Cat at MAX): about 3400.
