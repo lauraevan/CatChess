@@ -23,12 +23,13 @@ A limited-time event with its own section at the top of the Play page and its ow
 
 | Opponent | Elo | Personality |
 |----------|-----|-------------|
+| **Mittens** | "1" | A sweet tuxedo kitten with white paws. Rated 1. Actually full-strength Stockfish (about 3400). Open from the start; +100 coins if you ever win. |
 | **Beluga** | 500 | Smiles, apologises, takes your queen anyway. |
 | **Mei Mei** | 850 | Has never blinked. "i saw that." |
 | **Oiao** | 1150 | Stands still, then spins. Oiia. |
 | **Nyan Cat** | 1500 | The event boss. Rainbow, fast, never stops. |
 
-Each win against a meme cat pays **meme coins**: Beluga +5, Mei Mei +10, Oiao +15, Nyan Cat +25 (no coins after a takeback). At 45 coins in total the **Meme board** is yours for good, and at 90 the **Meme pieces** (each piece a meme cat's face, with the piece shape in a badge; built by `scripts/memepieces.py`); pick them in Settings. Meme games always use both. All four meme cats can be played in the Sandbox. Event stars and two awards (Pardon Me, Meme Lord). When the event ends the section disappears; past results stay in History and Stats. Add `?eventNow=2027-02-02` to the address to preview the end.
+Each win against a meme cat pays **meme coins**: Beluga +5, Mei Mei +10, Oiao +15, Nyan Cat +25, Mittens +100 (no coins after a takeback). At 45 coins in total the **Meme board** is yours for good, and at 90 the **Meme pieces** (each piece a meme cat's face, with the piece shape in a badge; built by `scripts/memepieces.py`); pick them in Settings. Meme games always use both. All four meme cats can be played in the Sandbox. Event stars and two awards (Pardon Me, Meme Lord). When the event ends the section disappears; past results stay in History and Stats. Add `?eventNow=2027-02-02` to the address to preview the end.
 
 ### Time controls
 

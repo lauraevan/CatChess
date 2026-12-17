@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4e6"/><stop offset="1" stop-color="#f3d9c2"/></radialGradient>
+    <radialGradient id="fur" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#6d6f78"/><stop offset="1" stop-color="#3d3f47"/></radialGradient>
+    <radialGradient id="eye" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c9e86a"/><stop offset="1" stop-color="#7ea83a"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- body -->
+  <path d="M120 512 C120 400 170 350 256 350 C342 350 392 400 392 512 Z" fill="url(#fur)"/>
+  <path d="M200 512 C205 430 230 395 256 395 C282 395 307 430 312 512 Z" fill="#f7f4ef"/>
+  <!-- white mittens (paws) -->
+  <ellipse cx="190" cy="490" rx="42" ry="30" fill="#fbf9f5" stroke="#d9d2c8" stroke-width="3"/>
+  <ellipse cx="322" cy="490" rx="42" ry="30" fill="#fbf9f5" stroke="#d9d2c8" stroke-width="3"/>
+  <path d="M175 478 v18 M190 476 v20 M205 478 v18 M307 478 v18 M322 476 v20 M337 478 v18" stroke="#d9d2c8" stroke-width="3" stroke-linecap="round"/>
+  <!-- ears -->
+  <path d="M112 210 L138 70 L232 150 Z" fill="url(#fur)"/>
+  <path d="M400 210 L374 70 L280 150 Z" fill="url(#fur)"/>
+  <path d="M136 190 L150 100 L212 152 Z" fill="#f2a7b5"/>
+  <path d="M376 190 L362 100 L300 152 Z" fill="#f2a7b5"/>
+  <!-- head -->
+  <ellipse cx="256" cy="250" rx="160" ry="135" fill="url(#fur)"/>
+  <!-- white blaze and muzzle -->
+  <path d="M256 140 C236 190 222 230 214 262 L298 262 C290 230 276 190 256 140 Z" fill="#f7f4ef"/>
+  <ellipse cx="256" cy="300" rx="78" ry="58" fill="#f7f4ef"/>
+  <!-- eyes: big, sweet -->
+  <ellipse cx="186" cy="240" rx="44" ry="48" fill="#1b1b1f"/>
+  <ellipse cx="326" cy="240" rx="44" ry="48" fill="#1b1b1f"/>
+  <ellipse cx="186" cy="242" rx="38" ry="42" fill="url(#eye)"/>
+  <ellipse cx="326" cy="242" rx="38" ry="42" fill="url(#eye)"/>
+  <ellipse cx="186" cy="246" rx="17" ry="31" fill="#121214"/>
+  <ellipse cx="326" cy="246" rx="17" ry="31" fill="#121214"/>
+  <circle cx="200" cy="224" r="10" fill="#fff"/><circle cx="340" cy="224" r="10" fill="#fff"/>
+  <circle cx="176" cy="262" r="5" fill="#fff" opacity=".8"/><circle cx="316" cy="262" r="5" fill="#fff" opacity=".8"/>
+  <!-- nose and a tiny smile -->
+  <path d="M242 282 L270 282 L256 298 Z" fill="#e88a9c"/>
+  <path d="M256 298 v10 M256 308 C246 320 232 318 226 310 M256 308 C266 320 280 318 286 310" stroke="#3d3f47" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- blush and whiskers -->
+  <ellipse cx="160" cy="300" rx="20" ry="11" fill="#f2a7b5" opacity=".55"/>
+  <ellipse cx="352" cy="300" rx="20" ry="11" fill="#f2a7b5" opacity=".55"/>
+  <path d="M200 300 L96 288 M200 312 L98 320 M312 300 L416 288 M312 312 L414 320" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".9"/>
+</svg>

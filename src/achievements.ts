@@ -20,6 +20,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'kittens', name: 'Kitten Wrangler', desc: 'Beat Baby Eric and Sonny Jr.', icon: '🍼', tier: 'silver' },
   { id: 'guards', name: 'Guard Duty', desc: 'Beat all four Hydra guards.', icon: '🛡️', tier: 'silver' },
   { id: 'polite', name: 'Pardon Me', desc: 'Beat Beluga in the Meme Cat Event.', icon: '🙂', tier: 'bronze' },
+  { id: 'mittens', name: 'Rated 1', desc: 'Beat Mittens. (Nobody has. Be the first.)', icon: '🧤', tier: 'gold' },
   { id: 'meme-lord', name: 'Meme Lord', desc: 'Beat Nyan Cat, the Meme Cat Event boss.', icon: '🌈', tier: 'gold' },
   { id: 'hydra', name: 'Hydra Slayer', desc: 'Beat the Hydra.', icon: '🐉', tier: 'gold' },
   { id: 'robo-1500', name: 'Robot Uprising', desc: 'Beat Robo Cat set to 1500 or more.', icon: '🤖', tier: 'silver' },
@@ -91,6 +92,7 @@ export function onGameEnd(f: GameFacts) {
     if (f.catId === 'hydra') ids.push('hydra');
     if (f.catId === 'polite') ids.push('polite');
     if (f.catId === 'nyan') ids.push('meme-lord');
+    if (f.catId === 'mittens') ids.push('mittens');
     if (f.catId === 'robo' && (f.roboElo ?? 0) >= 1500) ids.push('robo-1500');
     if (f.catId === 'robo' && (f.roboElo ?? 0) >= 2000) ids.push('robo-2000');
     if (f.color === 'b') ids.push('black');

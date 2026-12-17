@@ -1,4 +1,4 @@
-import { EVENT_CATS, LADDER, type CatId, type VisLevel } from './cats';
+import { EVENT_CATS, EVENT_CHAIN, LADDER, type CatId, type VisLevel } from './cats';
 import { eventActive, eventPrev, MEME_BOARD_COINS, MEME_COINS, MEME_PIECES_COINS } from './event';
 
 export interface Record3 {
@@ -138,7 +138,7 @@ export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b
     return { unlocked: null, newStars: [], streak: state.streak, bestStreak: state.bestStreak };
   }
   const wasLocked = !isUnlocked('hydra');
-  const nextEvent = EVENT_CATS[EVENT_CATS.indexOf(id) + 1] as CatId | undefined;
+  const nextEvent = EVENT_CHAIN.includes(id) ? (EVENT_CHAIN[EVENT_CHAIN.indexOf(id) + 1] as CatId | undefined) : undefined;
   const eventWasLocked = !!nextEvent && !isUnlocked(nextEvent);
   const newStars: Star[] = [];
   if (result === 'w') {

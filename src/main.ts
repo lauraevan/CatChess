@@ -201,14 +201,14 @@ function renderPlay(selected: CatId = defaultCat()) {
             <div class="bp-grid memegrid"></div>
             <div class="me-coins">
               <div class="mc-head"><span class="coin">🪙</span><b>${progress.memeCoins()}</b> meme coins <small>per win</small></div>
-              <div class="mc-chart">${EVENT_CATS.map((id) => `<div class="mc-row"><img src="${catById(id).avatar}" alt=""><span>${catById(id).name}</span><i style="width:${(100 * (MEME_COINS[id] ?? 0)) / 25}%"></i><b>+${MEME_COINS[id]}</b></div>`).join('')}</div>
+              <div class="mc-chart">${EVENT_CATS.map((id) => `<div class="mc-row"><img src="${catById(id).avatar}" alt=""><span>${catById(id).name}</span><i style="width:${(100 * (MEME_COINS[id] ?? 0)) / Math.max(...EVENT_CATS.map((x) => MEME_COINS[x] ?? 0))}%"></i><b>+${MEME_COINS[id]}</b></div>`).join('')}</div>
               ${[['Meme board', MEME_BOARD_COINS], ['Meme pieces', MEME_PIECES_COINS]].map(([label, need]) => {
                 const have = progress.memeCoins();
                 const done = have >= (need as number);
                 return `<div class="mc-goal ${done ? 'done' : ''}"><div class="mc-gt"><span>${done ? '✓' : '🔒'} ${label} <small>for good</small></span><small>${done ? 'Unlocked! Pick it in Settings' : `${have} / ${need}`}</small></div><div class="mc-bar"><i style="width:${Math.min(100, (100 * have) / (need as number))}%"></i></div></div>`;
               }).join('')}
             </div>
-            <div class="me-note">Limited time! Beat each meme cat to unlock the next. Their games use the space board and meme pieces. Takebacks earn no coins.</div>
+            <div class="me-note">Limited time! Beat each meme cat to unlock the next. Mittens is open from the start. He is rated 1. Totally safe. Their games use the space board and meme pieces. Takebacks earn no coins.</div>
           </div>`
               : ''
           }

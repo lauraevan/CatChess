@@ -1512,3 +1512,7 @@ body:has(.theme-meme) { background: radial-gradient(ellipse at top, #1a1f4d, #0b
 .unlock .ul-ic { font-size: 30px; width: 48px; text-align: center; }
 .st-boards button.locked, .st-pieces button.locked, .set-boards button.locked, .set-pieces button.locked { opacity: .45; cursor: not-allowed; position: relative; }
 .st-boards button.locked::after, .st-pieces button.locked::after, .set-boards button.locked::after, .set-pieces button.locked::after { content: '🔒'; position: absolute; top: 4px; right: 6px; font-size: 12px; }
+.meme-event .memegrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.meme-event .memegrid .bt { padding: 6px 3px; }
+.meme-event .memegrid .bt-name { font-size: 11.5px; line-height: 1.15; }
+.meme-event .memegrid .bt-elo { font-size: 11px; }

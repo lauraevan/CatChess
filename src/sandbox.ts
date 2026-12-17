@@ -26,7 +26,7 @@ export interface SandboxSetup {
 }
 
 const KEY = 'catchess.sandbox.v1';
-const SHORT: Partial<Record<CatId, string>> = { polite: 'Beluga', bigeyes: 'Mei Mei', oiia: 'Oiao', nyan: 'Nyan', toy: 'Cat Toy', sleepy: 'Sleepy', babyeric: 'Baby Eric', sonnyjr: 'Sonny Jr.', robo: 'Robo' };
+const SHORT: Partial<Record<CatId, string>> = { mittens: 'Mittens', polite: 'Beluga', bigeyes: 'Mei Mei', oiia: 'Oiao', nyan: 'Nyan', toy: 'Cat Toy', sleepy: 'Sleepy', babyeric: 'Baby Eric', sonnyjr: 'Sonny Jr.', robo: 'Robo' };
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 const FILES = 'abcdefgh';
 const KIND_NAME: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' };

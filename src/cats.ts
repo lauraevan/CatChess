@@ -1,6 +1,6 @@
 import type { Style } from './engine/brain';
 
-export type CatId = 'toy' | 'sleepy' | 'nora' | 'babyeric' | 'sonnyjr' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo' | 'polite' | 'bigeyes' | 'oiia' | 'nyan';
+export type CatId = 'toy' | 'sleepy' | 'nora' | 'babyeric' | 'sonnyjr' | 'lance' | 'sonny' | 'eric' | 'hydra' | 'robo' | 'polite' | 'bigeyes' | 'oiia' | 'nyan' | 'mittens';
 export type HeadId = 'nora' | 'lance' | 'eric';
 
 /** Things that make a cat talk during a game. */
@@ -519,12 +519,45 @@ export const CATS: Cat[] = [
       resign: ['nyan bye!'],
     },
   },
+  {
+    id: 'mittens',
+    name: 'Mittens',
+    elo: 1,
+    photo: p('mittens'),
+    avatar: p('mittens'),
+    tagline: 'Rated 1. Totally harmless. Look at those paws.',
+    bio: 'Mittens is a tiny kitten with soft white paws and a rating of 1. Surely the easiest game of the event. (Mittens plays at full engine strength, around 3400. Nobody who checked the rating has recovered.)',
+    // Full-strength Stockfish (the same as Robo Cat at MAX): about 3400.
+    style: { kind: 'elo', elo: 3200, movetimeMs: 2500 },
+    backup: { kind: 'elo', elo: 3200, movetimeMs: 2500 },
+    fur: ['#55575f'],
+    think: [2500, 6000],
+    lines: {
+      intro: ['hi. i am mittens. i am new at chess. :3', 'they say i am rated 1. isn\'t that cute?', 'do you want to play with me? you do. you already clicked.'],
+      start: ['let\'s play. it will be fun. for me.', 'go ahead. take your time. it changes nothing.'],
+      catCapture: ['mine now.', 'i will keep this one in my little paws.', 'did that hurt? it looked like it hurt.', 'i collect pieces. and hopes.'],
+      playerCapture: ['oh. you took something. adorable.', 'keep it. i was done with it.', 'hehe. that was part of the plan.'],
+      catCheck: ['knock knock.', 'your king looks lonely. i came to visit.', 'check. it is only the beginning.'],
+      playerCheck: ['a check! how brave. how pointless.', 'my king is fine. he has seen worse. (he has not.)'],
+      playerBlunder: ['oh no. oh no no no. (for you)', 'i saw that. everyone saw that.', 'thank you. i will remember this kindness forever.'],
+      catBlunder: ['i meant to do that. i always mean to do everything.', 'a gift. you will not be able to use it.'],
+      catWinning: ['you are doing great. just not as great as me.', 'you can stop now. or not. i like watching you try.', 'the end is near. it is very small and has white paws.'],
+      catLosing: ['interesting. very interesting. i am taking notes. about you.', 'hm. this was not in my nap plans.'],
+      idle: ['still thinking? i finished thinking about this game yesterday.', 'i can wait. i am a cat. waiting is my best skill.', '*licks paw slowly*'],
+      win: ['good game. i had fun. you will remember this one.', 'checkmate. come back any time. i will be here. always.', 'rated 1. never forget.'],
+      lose: ['you... beat me? i need to lie down in a sunbeam and think about my choices.', 'impossible. i want a rematch. right now. please.'],
+      draw: ['a draw. we are both very good. one of us more.', 'a tie. i will allow it. this once.'],
+      resign: ['leaving so soon? i was just getting started.', 'smart. very smart. bye bye.'],
+    },
+  },
 ];
 
 export const LADDER: CatId[] = ['toy', 'sleepy', 'nora', 'babyeric', 'lance', 'sonnyjr', 'eric', 'sonny', 'hydra'];
 
 /** The Meme Cat Event's cats, in the order they unlock. */
-export const EVENT_CATS: CatId[] = ['polite', 'bigeyes', 'oiia', 'nyan'];
+export const EVENT_CATS: CatId[] = ['mittens', 'polite', 'bigeyes', 'oiia', 'nyan'];
+/** The event cats that unlock one after another (Mittens is open from the start). */
+export const EVENT_CHAIN: CatId[] = ['polite', 'bigeyes', 'oiia', 'nyan'];
 export const isEventCat = (id: CatId) => EVENT_CATS.includes(id);
 
 export function catById(id: CatId): Cat {
