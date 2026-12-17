@@ -140,7 +140,7 @@ export function onChange(l: () => void): () => void {
 }
 
 export function pieceUrl(code: string, set: PieceSet = effPieces()) {
-  // The kings are cats, whatever the piece set (the Meme set has its own: Nyan Cat).
+  // The kings are cats, whatever the piece set (the Meme set has recoloured ones).
   if (code.endsWith('K') && set !== 'meme') return `${BASE}pieces/cat/${code}.svg`;
   return `${BASE}pieces/${set}/${code}.svg`;
 }
