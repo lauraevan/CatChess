@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" style="color-scheme:light only">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" style="color-scheme:light only"><defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5fb8"/><stop offset=".5" stop-color="#d01c7c"/><stop offset="1" stop-color="#7a1bd1"/></linearGradient></defs>
   <g stroke="#2a0216" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
     <!-- tail curling round the front -->
     <path d="M33 41c5 .3 9.5-2.2 9.8-7.2.3-4.6-3.4-6.4-5.6-5" fill="none" stroke-width="4.2"/>
-    <path d="M33 41c5 .3 9.5-2.2 9.8-7.2.3-4.6-3.4-6.4-5.6-5" fill="none" stroke="#d01c7c" stroke-width="2"/>
+    <path d="M33 41c5 .3 9.5-2.2 9.8-7.2.3-4.6-3.4-6.4-5.6-5" fill="none" stroke="url(#mg)" stroke-width="2"/>
     <!-- base -->
-    <path d="M10.5 45.2c0-3.4 2.3-5 5-5h19c2.7 0 5 1.6 5 5z" fill="#d01c7c"/>
+    <path d="M10.5 45.2c0-3.4 2.3-5 5-5h19c2.7 0 5 1.6 5 5z" fill="url(#mg)"/>
     <!-- body -->
-    <path d="M25 22c-6.5 0-10.6 6.3-10.6 12.4 0 3.2.9 5 1.7 5.8h17.8c.8-.8 1.7-2.6 1.7-5.8C35.6 28.3 31.5 22 25 22z" fill="#d01c7c"/>
+    <path d="M25 22c-6.5 0-10.6 6.3-10.6 12.4 0 3.2.9 5 1.7 5.8h17.8c.8-.8 1.7-2.6 1.7-5.8C35.6 28.3 31.5 22 25 22z" fill="url(#mg)"/>
     <!-- front paws -->
-    <path d="M19.6 40.2c0-1.9 1-3.1 2.4-3.1s2.4 1.2 2.4 3.1M25.6 40.2c0-1.9 1-3.1 2.4-3.1s2.4 1.2 2.4 3.1" fill="#d01c7c"/>
+    <path d="M19.6 40.2c0-1.9 1-3.1 2.4-3.1s2.4 1.2 2.4 3.1M25.6 40.2c0-1.9 1-3.1 2.4-3.1s2.4 1.2 2.4 3.1" fill="url(#mg)"/>
     <!-- head with ears -->
-    <path d="M15.6 9.6l4.3 4.4a11.5 11.5 0 0 1 10.2 0l4.3-4.4c.5-.5 1.3-.2 1.3.5l-.1 7.4a10.6 10.6 0 0 1 .8 4c0 5.6-5 9.3-11.4 9.3s-11.4-3.7-11.4-9.3c0-1.4.3-2.8.8-4l-.1-7.4c0-.7.8-1 1.3-.5z" fill="#d01c7c"/>
+    <path d="M15.6 9.6l4.3 4.4a11.5 11.5 0 0 1 10.2 0l4.3-4.4c.5-.5 1.3-.2 1.3.5l-.1 7.4a10.6 10.6 0 0 1 .8 4c0 5.6-5 9.3-11.4 9.3s-11.4-3.7-11.4-9.3c0-1.4.3-2.8.8-4l-.1-7.4c0-.7.8-1 1.3-.5z" fill="url(#mg)"/>
     <!-- inner ears -->
     <path d="M17.3 12.4l2.4 2.5-2.4 1.9zM32.7 12.4l-2.4 2.5 2.4 1.9z" fill="#c98593" stroke="none"/>
   </g>

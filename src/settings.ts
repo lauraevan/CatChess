@@ -142,8 +142,8 @@ export function onChange(l: () => void): () => void {
 export function pieceUrl(code: string, set: PieceSet = effPieces()) {
   // The kings are cats, whatever the piece set (the Meme set has recoloured ones).
   if (code.endsWith('K') && set !== 'meme') return `${BASE}pieces/cat/${code}.svg`;
-  // ?v=2: the Meme set was redrawn, so browsers must not keep the old pictures.
-  return `${BASE}pieces/${set}/${code}.svg${set === 'meme' ? '?v=2' : ''}`;
+  // ?v=3: the Meme set was redrawn, so browsers must not keep the old pictures.
+  return `${BASE}pieces/${set}/${code}.svg${set === 'meme' ? '?v=3' : ''}`;
 }
 
 /** A piece's picture on a game board: Visualization games turn it into a paw print, or nothing ('ghost-w' hides White's). */
