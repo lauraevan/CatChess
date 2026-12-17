@@ -39,6 +39,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'stars-all', name: 'All the Stars', desc: 'Earn every star.', icon: '🌟', tier: 'gold' },
   { id: 'puzzle', name: 'Puzzle Paw', desc: 'Solve a daily puzzle.', icon: '🧩', tier: 'bronze' },
   { id: 'puzzle-7', name: 'Puzzle Week', desc: 'Solve the daily puzzle 7 days in a row.', icon: '📅', tier: 'gold' },
+  { id: 'student', name: 'Star Student', desc: 'Finish a teaching session with your coach.', icon: '🎓', tier: 'bronze' },
+  { id: 'graduate', name: 'Graduate', desc: 'Finish every teaching session in the Learn course.', icon: '📜', tier: 'gold' },
   { id: 'games-25', name: 'Regular', desc: 'Play 25 games.', icon: '🎮', tier: 'silver' },
 ];
 

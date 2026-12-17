@@ -43,6 +43,14 @@ The Coach page has a **Gambit Academy** (Queen's, Evans, Scotch, Danish, Smith-M
 
 The home page has a daily mate-in-one puzzle (365 positions taken from real games by `scripts/puzzles.mjs`, each with exactly one mating move), progress, Coach Sonny's tip of the day and recent games.
 
+### Learn: teaching sessions
+
+The **Learn** page is the coach's full course: 14 sessions in five units (First steps, Tactics, Checkmate patterns, Endgames, Attack like a strong player). A session mixes explanations on a board with arrows, quick questions, puzzles you solve by moving the pieces (wrong moves get explained and taken back; hints come in three steps), and practice positions you play out against the engine (queen mate, ladder mate, rook mate, king and pawn). Each session earns up to three stars.
+
+- **Your coach's plan** looks at your recent games (blunders per game, checkmates against you, accuracy) and recommends sessions.
+- **Learn from your games** runs the engine over your recent games, finds the moves that cost you the most, and turns them into puzzles.
+- Every position and solution is checked with Stockfish: `npx tsx scripts/school-check.ts`.
+
 ## Running it
 
 ```bash
@@ -116,6 +124,7 @@ without editing the cats: `STYLES='{"test":{"kind":"maia","elo":900,"temperature
 - `src/coach.ts`, `src/coachPage.ts`: coach settings, personalities and the Coach page (with the Gambit Academy and Lessons)
 - `src/teach.ts`: how the coach explains moves (captures, hanging pieces, forks, checks, mate threats, opening principles)
 - `src/gambits.ts`, `src/lessons.ts`: the gambit library and lesson positions
+- `src/school.ts`, `src/learnPage.ts`: the teaching-session course and the Learn page; `scripts/school-check.ts` checks it
 - `src/clock.ts`: time controls and clock formatting
 - `src/event.ts`: the Meme Cat Event's dates and countdown
 - `src/settings.ts`, `src/settingsPage.ts`: every setting and the Settings page (the in-game gear opens a quick version in `src/settingsPanel.ts`)

@@ -36,6 +36,7 @@ export function renderCoachPage(): { el: HTMLElement; cleanup: () => void } {
     <div class="cp-wrap">
       <h1 class="page-title">${ICONS.bulb}Coach</h1>
       <p class="cp-sub">Pick who coaches you during games and how they talk. Changes save by themselves.</p>
+      <a class="hcard cp-learn" href="#learn">${ICONS.cap}<span><b>Teaching sessions</b><small>Your coach's full course: lessons, puzzles and practice, from the basics to attacking chess.</small></span><i>›</i></a>
       <div class="cp-grid">
         <section class="hcard cp-preview">
           <div class="cp-stage">

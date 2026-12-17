@@ -11,6 +11,8 @@ import { Board } from './board';
 import { CLASS_INFO, CLASS_ORDER } from './review';
 import { renderHome } from './home';
 import { renderCoachPage } from './coachPage';
+import { renderLearn, renderSession } from './learnPage';
+import { sessionById } from './school';
 import { renderSettingsPage } from './settingsPage';
 import { hasRuleMods, renderSandbox, saveSetup, setupState, stateToSetup, tintsOf, type SandboxSetup } from './sandbox';
 import { CustomGame } from './customGame';
@@ -48,6 +50,7 @@ document.getElementById('app')!.outerHTML = `
       <a class="nav-item" data-route="sandbox" href="#sandbox">${ICONS.sandbox}<span>Sandbox</span></a>
       <a class="nav-item" data-route="history" href="#history">${ICONS.history}<span>History</span></a>
       <a class="nav-item" data-route="stats" href="#stats">${ICONS.stats}<span>Stats</span></a>
+      <a class="nav-item" data-route="learn" href="#learn">${ICONS.cap}<span>Learn</span></a>
       <a class="nav-item" data-route="coach" href="#coach">${ICONS.bulb}<span>Coach</span></a>
       <a class="nav-item" data-route="awards" href="#awards">${ICONS.trophy}<span>Awards</span></a>
       <a class="nav-item" data-route="settings" href="#settings">${ICONS.settings}<span>Settings</span></a>
@@ -64,7 +67,7 @@ window.addEventListener('catchess:progress', () => updateNav());
 /** Highlights the sidebar item for the current page and shows the player's stars and streak under it. */
 function updateNav() {
   const h = location.hash.slice(1);
-  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h === 'awards' ? 'awards' : h.startsWith('sandbox') ? 'sandbox' : h === 'settings' ? 'settings' : h === '' ? '' : 'cats';
+  const section = h === 'history' || h.startsWith('replay-') ? 'history' : h === 'stats' ? 'stats' : h === 'coach' ? 'coach' : h.startsWith('learn') ? 'learn' : h === 'awards' ? 'awards' : h.startsWith('sandbox') ? 'sandbox' : h === 'settings' ? 'settings' : h === '' ? '' : 'cats';
   document.querySelectorAll<HTMLElement>('.nav-item[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === section));
   const s = progress.streak();
   document.querySelector('.nav-foot')!.innerHTML =
@@ -94,6 +97,11 @@ function route() {
   if (h === 'stats') return renderStats();
   if (h === 'coach') {
     const page = renderCoachPage();
+    return show(page.el, page.cleanup);
+  }
+  if (h === 'learn') return show(renderLearn(navigate));
+  if (h.startsWith('learn-') && sessionById(h.slice(6))) {
+    const page = renderSession(h.slice(6), navigate);
     return show(page.el, page.cleanup);
   }
   if (h === 'awards') return show(renderAwards());

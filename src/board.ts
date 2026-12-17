@@ -250,6 +250,14 @@ export class Board {
     this.badgeEl.style.top = `${y * 12.5}%`;
   }
 
+  /** Teaching arrows and marked squares, drawn like the player's own right-click annotations. */
+  setAnnotations(arrows: [Square, Square][], marks: Square[] = []) {
+    this.arrows = arrows.map(([a, b]) => [a, b]);
+    this.marks = new Set(marks);
+    this.renderArrows();
+    this.renderSquares();
+  }
+
   clearAnnotations() {
     this.arrows = [];
     this.marks.clear();

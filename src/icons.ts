@@ -71,6 +71,10 @@ export const ICONS = {
   flag: svg(
     `<path fill="currentColor" d="M5 2.5c.6 0 1 .4 1 1V4h11.6c.8 0 1.2.9.7 1.5L16 8.6l2.3 3.1c.5.6 0 1.5-.7 1.5H6v8.3a1 1 0 0 1-2 0V3.5c0-.6.4-1 1-1z"/>`,
   ),
+  /** A graduation cap. */
+  cap: svg(
+    `<path fill="currentColor" d="M12 3.5 1.8 8.6 12 13.7l8.2-4.1V15h2V8.6z"/><path fill="currentColor" d="M5.5 12.3v3.9c0 1.9 2.9 3.8 6.5 3.8s6.5-1.9 6.5-3.8v-3.9L12 15.6z"/>`,
+  ),
   /** A light bulb. */
   bulb: svg(
     `<path fill="currentColor" d="M12 2.5a7 7 0 0 1 4.2 12.6c-.7.5-1.2 1.3-1.2 2.2v.2H9v-.2c0-.9-.5-1.7-1.2-2.2A7 7 0 0 1 12 2.5zM9 19h6v.8a2.2 2.2 0 0 1-2.2 2.2h-1.6A2.2 2.2 0 0 1 9 19.8z"/>`,
