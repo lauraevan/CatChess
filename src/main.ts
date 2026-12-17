@@ -197,7 +197,7 @@ function renderPlay(selected: CatId = defaultCat()) {
           ${
             eventActive()
               ? `<div class="bp-group meme-event">
-            <div class="me-banner"><div class="me-title"><span class="me-rb"></span>${EVENT_NAME}</div><div class="me-sub"><b class="me-left">${timeLeftLabel()}</b> · ${progress.eventBeaten()} of ${EVENT_CATS.length} beaten · ${progress.eventStars()}★</div></div>
+            <div class="me-banner"><div class="me-title"><span class="me-rb">😹</span>${EVENT_NAME}</div><div class="me-sub"><b class="me-left">${timeLeftLabel()}</b> · ${progress.eventBeaten()} of ${EVENT_CATS.length} beaten · ${progress.eventStars()}★</div></div>
             <div class="bp-grid memegrid"></div>
             <div class="me-coins">
               <div class="mc-head"><span class="coin">🪙</span><b>${progress.memeCoins()}</b> meme coins <small>per win</small></div>

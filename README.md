@@ -17,9 +17,9 @@ Play chess against my cats. Climb the ladder, one cat at a time, until the final
 
 Every cat is open from the start. Beating the four Hydra guards (Nora, Lance, Eric and Sonny) wakes the Hydra; the warm-ups and kittens are extra.
 
-### 🌈 Meme Cat Event (16 Dec 2026 to 1 Feb 2027)
+### 😹 Meme Cat Event (16 Dec 2026 to 1 Feb 2027)
 
-A limited-time event with its own section at the top of the Play page and its own space board (frosted poptart squares, starry night squares, rainbow frame). Beat each meme cat to unlock the next:
+A limited-time event with its own section at the top of the Play page and its own space board (frosted poptart squares, starry night squares, neon frame). Beat each meme cat to unlock the next:
 
 | Opponent | Elo | Personality |
 |----------|-----|-------------|

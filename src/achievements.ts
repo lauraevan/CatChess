@@ -21,7 +21,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'guards', name: 'Guard Duty', desc: 'Beat all four Hydra guards.', icon: '🛡️', tier: 'silver' },
   { id: 'polite', name: 'Pardon Me', desc: 'Beat Beluga in the Meme Cat Event.', icon: '🙂', tier: 'bronze' },
   { id: 'mittens', name: 'Rated 1', desc: 'Beat Mittens. (Nobody has. Be the first.)', icon: '🧤', tier: 'gold' },
-  { id: 'meme-lord', name: 'Meme Lord', desc: 'Beat Nyan Cat, the Meme Cat Event boss.', icon: '🌈', tier: 'gold' },
+  { id: 'meme-lord', name: 'Meme Lord', desc: 'Beat Nyan Cat, the Meme Cat Event boss.', icon: '😹', tier: 'gold' },
   { id: 'hydra', name: 'Hydra Slayer', desc: 'Beat the Hydra.', icon: '🐉', tier: 'gold' },
   { id: 'robo-1500', name: 'Robot Uprising', desc: 'Beat Robo Cat set to 1500 or more.', icon: '🤖', tier: 'silver' },
   { id: 'robo-2000', name: 'Machine Breaker', desc: 'Beat Robo Cat set to 2000 or more.', icon: '⚡', tier: 'gold' },

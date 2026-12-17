@@ -1392,8 +1392,8 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
     radial-gradient(1.5px 1.5px at 88% 64%, #fff 60%, transparent), radial-gradient(1px 1px at 35% 82%, #fff 60%, transparent), radial-gradient(1px 1px at 52% 40%, #fff 60%, transparent); }
 .me-banner { position: relative; margin-bottom: 8px; }
 .me-title { font-weight: 900; font-size: 17px; color: #fff; display: flex; align-items: center; gap: 8px; }
-.me-rb { width: 26px; height: 14px; border-radius: 3px; flex: none; background: linear-gradient(#ff4d4d 0 17%, #ff9a2e 17% 33%, #ffe53b 33% 50%, #3ddc6b 50% 67%, #2fa7ff 67% 83%, #8e5cff 83%); animation: me-wave 1.2s ease-in-out infinite; }
-@keyframes me-wave { 50% { transform: translateY(-2px) skewX(-8deg); } }
+.me-rb { font-size: 20px; line-height: 1; flex: none; display: inline-block; animation: me-wave 1.6s ease-in-out infinite; }
+@keyframes me-wave { 50% { transform: translateY(-2px) rotate(-8deg); } }
 .me-sub { color: #c9c6ef; font-size: 12px; font-weight: 600; margin-top: 2px; }
 .me-sub b { color: #ffd84d; }
 .meme-event .bp-grid { position: relative; }
@@ -1401,11 +1401,11 @@ h1, .page-title, .bp-name, .result-head, .brand, .pg-name { letter-spacing: -.02
 .meme-event .bt.sel { box-shadow: 0 0 0 2px #ff7ad9, 0 0 14px rgba(255,122,217,.45); }
 .meme-event .bt-name, .meme-event .bt-elo { color: #f1eeff; }
 .me-note { position: relative; color: #b8b4e6; font-size: 11.5px; margin-top: 8px; line-height: 1.35; }
-.boss.meme { background: linear-gradient(90deg, #ff6b6b, #ffb84d, #ffe94d, #5ce08a, #4db8ff, #a77bff); color: #1b1030; margin-left: 6px; }
+.boss.meme { background: linear-gradient(90deg, #ff5fb8, #a855f7); color: #fff; margin-left: 6px; }
 .lockrow.meme small { color: #c9a7ff; }
-.unlock.meme { background: linear-gradient(90deg, rgba(255,107,107,.18), rgba(77,184,255,.18), rgba(167,123,255,.18)); }
+.unlock.meme { background: linear-gradient(90deg, rgba(255,95,184,.18), rgba(168,85,247,.18), rgba(34,211,238,.15)); }
 
-/* The space board: frosted poptart squares and starry night squares in a rainbow frame. */
+/* The space board: frosted pink squares and starry night squares in a glowing neon frame. */
 .theme-meme { --light-sq: #ffc6e5; --dark-sq: #1b2b63; --last: rgba(255, 233, 77, .5); --accent: #ff6fc8; --accent-dark: #c03d93; }
 body:has(.theme-meme) { background: radial-gradient(ellipse at top, #1a1f4d, #0b0d22 70%); }
 .board-meme .sq.light, .theme-meme .sq.light { background-color: var(--light-sq);
@@ -1419,7 +1419,7 @@ body:has(.theme-meme) { background: radial-gradient(ellipse at top, #1a1f4d, #0b
 .theme-meme .board { box-shadow: 0 0 0 2px #0b0d22, 0 26px 60px rgba(0,0,0,.6); }
 .board-meme .board-wrap, .theme-meme .board-wrap { position: relative; isolation: isolate; }
 .board-meme .board-wrap::before, .theme-meme .board-wrap::before { content: ''; position: absolute; inset: -7px; border-radius: 10px; z-index: -1; pointer-events: none;
-  background: linear-gradient(90deg, #ff4d4d, #ff9a2e, #ffe53b, #3ddc6b, #2fa7ff, #8e5cff, #ff4d4d); background-size: 200% 100%; animation: me-slide 6s linear infinite; }
+  background: linear-gradient(90deg, #ff5fb8, #a855f7, #22d3ee, #a855f7, #ff5fb8); background-size: 200% 100%; animation: me-slide 6s linear infinite; }
 @keyframes me-slide { to { background-position: 200% 0; } }
 @media (prefers-reduced-motion: reduce) { .theme-meme .board-wrap::before, .me-rb { animation: none; } }
 
@@ -1507,7 +1507,7 @@ body:has(.theme-meme) { background: radial-gradient(ellipse at top, #1a1f4d, #0b
 .mc-gt small { color: #b8b4e6; font-weight: 700; }
 .mc-goal.done .mc-gt span { color: #7dffa8; }
 .mc-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
-.mc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff4d4d, #ff9a2e, #ffe53b, #3ddc6b, #2fa7ff, #8e5cff); }
+.mc-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5fb8, #a855f7, #22d3ee); }
 .coin-note { text-align: center; font-weight: 900; color: #ffd84d; margin: 6px 0; }
 .unlock .ul-ic { font-size: 30px; width: 48px; text-align: center; }
 .st-boards button.locked, .st-pieces button.locked, .set-boards button.locked, .set-pieces button.locked { opacity: .45; cursor: not-allowed; position: relative; }
