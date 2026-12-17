@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4e6"/><stop offset="1" stop-color="#f3d9c2"/></radialGradient>
-    <radialGradient id="fur" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#6d6f78"/><stop offset="1" stop-color="#3d3f47"/></radialGradient>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#eef3ff"/><stop offset="1" stop-color="#cfd9f2"/></radialGradient>
+    <radialGradient id="fur" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#f2b46e"/><stop offset="1" stop-color="#d98a3d"/></radialGradient>
     <radialGradient id="eye" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c9e86a"/><stop offset="1" stop-color="#7ea83a"/></radialGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
@@ -19,6 +19,9 @@
   <path d="M376 190 L362 100 L300 152 Z" fill="#f2a7b5"/>
   <!-- head -->
   <ellipse cx="256" cy="250" rx="160" ry="135" fill="url(#fur)"/>
+  <path d="M206 140 q8 22 4 40 M232 128 q6 24 2 44 M306 140 q-8 22 -4 40 M280 128 q-6 24 -2 44" stroke="#b9682a" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M104 240 q22 4 40 0 M100 268 q24 6 44 2 M408 240 q-22 4 -40 0 M412 268 q-24 6 -44 2" stroke="#b9682a" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M150 420 q20 -6 34 4 M140 455 q22 -6 38 4 M362 420 q-20 -6 -34 4 M372 455 q-22 -6 -38 4" stroke="#b9682a" stroke-width="8" fill="none" stroke-linecap="round"/>
   <!-- white blaze and muzzle -->
   <path d="M256 140 C236 190 222 230 214 262 L298 262 C290 230 276 190 256 140 Z" fill="#f7f4ef"/>
   <ellipse cx="256" cy="300" rx="78" ry="58" fill="#f7f4ef"/>
@@ -33,7 +36,7 @@
   <circle cx="176" cy="262" r="5" fill="#fff" opacity=".8"/><circle cx="316" cy="262" r="5" fill="#fff" opacity=".8"/>
   <!-- nose and a tiny smile -->
   <path d="M242 282 L270 282 L256 298 Z" fill="#e88a9c"/>
-  <path d="M256 298 v10 M256 308 C246 320 232 318 226 310 M256 308 C266 320 280 318 286 310" stroke="#3d3f47" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M256 298 v10 M256 308 C246 320 232 318 226 310 M256 308 C266 320 280 318 286 310" stroke="#7a4a2a" stroke-width="4" fill="none" stroke-linecap="round"/>
   <!-- blush and whiskers -->
   <ellipse cx="160" cy="300" rx="20" ry="11" fill="#f2a7b5" opacity=".55"/>
   <ellipse cx="352" cy="300" rx="20" ry="11" fill="#f2a7b5" opacity=".55"/>

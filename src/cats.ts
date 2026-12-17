@@ -530,7 +530,7 @@ export const CATS: Cat[] = [
     // Full-strength Stockfish (the same as Robo Cat at MAX): about 3400.
     style: { kind: 'elo', elo: 3200, movetimeMs: 2500 },
     backup: { kind: 'elo', elo: 3200, movetimeMs: 2500 },
-    fur: ['#55575f'],
+    fur: ['#e39a4f'],
     think: [2500, 6000],
     lines: {
       intro: ['hi. i am mittens. i am new at chess. :3', 'they say i am rated 1. isn\'t that cute?', 'do you want to play with me? you do. you already clicked.'],
