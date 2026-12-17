@@ -1,5 +1,5 @@
 import { EVENT_CATS, LADDER, type CatId, type VisLevel } from './cats';
-import { eventActive, eventPrev } from './event';
+import { eventActive, eventPrev, MEME_BOARD_COINS, MEME_COINS, MEME_PIECES_COINS } from './event';
 
 export interface Record3 {
   w: number;
@@ -23,9 +23,14 @@ interface Progress {
   stars: Partial<Record<CatId, Star[]>>;
   streak: number;
   bestStreak: number;
+  /** Meme coins earned in total (from wins against meme cats). */
+  coins?: number;
 }
 
 export interface Outcome {
+  /** Meme coins from this game, and looks it unlocked. */
+  coins?: number;
+  coinUnlocks?: ('board' | 'pieces')[];
   /** The Hydra, when this win was the last of the four cats. */
   unlocked: CatId | null;
   newStars: Star[];
@@ -65,6 +70,7 @@ function load(): Progress {
       stars: p.stars ?? Object.fromEntries((p.beaten ?? []).map((id: CatId) => [id, ['win']])),
       streak: p.streak ?? 0,
       bestStreak: p.bestStreak ?? 0,
+      coins: typeof p.coins === 'number' ? p.coins : 0,
     };
   } catch {
     return fresh();
@@ -148,10 +154,21 @@ export function recordResult(id: CatId, result: 'w' | 'l' | 'd', color: 'w' | 'b
   } else if (result === 'l') {
     state.streak = 0;
   }
+  let coins = 0;
+  const coinUnlocks: ('board' | 'pieces')[] = [];
+  if (result === 'w' && !noStars && MEME_COINS[id]) {
+    const before = memeCoins();
+    coins = MEME_COINS[id]!;
+    state.coins = before + coins;
+    if (before < MEME_BOARD_COINS && state.coins >= MEME_BOARD_COINS) coinUnlocks.push('board');
+    if (before < MEME_PIECES_COINS && state.coins >= MEME_PIECES_COINS) coinUnlocks.push('pieces');
+  }
   save();
   const unlocked = wasLocked && isUnlocked('hydra') ? 'hydra' : eventWasLocked && isUnlocked(nextEvent!) ? nextEvent! : null;
-  return { unlocked, newStars, streak: state.streak, bestStreak: state.bestStreak };
+  return { unlocked, newStars, streak: state.streak, bestStreak: state.bestStreak, coins, coinUnlocks };
 }
+
+export const memeCoins = () => state.coins ?? 0;
 
 export function hydraSeen() {
   return state.hydraSeen;

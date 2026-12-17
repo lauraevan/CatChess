@@ -1,5 +1,5 @@
 // The Settings page: profile, board and pieces (with a live preview), gameplay, the cats, sound and your data.
-import { BOARD_THEMES, PIECE_SETS, get, pieceUrl, resetSettings, set, type Settings } from './settings';
+import { BOARD_THEMES, PIECE_SETS, get, lockOf, pieceUrl, resetSettings, set, type Settings } from './settings';
 import { isMuted, play, setMuted } from './sound';
 import { ICONS } from './icons';
 
@@ -118,10 +118,10 @@ export function renderSettingsPage(): HTMLElement {
   function render() {
     const s = get();
     $('.st-boards').innerHTML = BOARD_THEMES.map(
-      (b) => `<button data-b="${b.id}" class="${s.board === b.id ? 'sel' : ''}"><span class="sw" style="background-image:conic-gradient(${b.dark} 0 25%, ${b.light} 0 50%, ${b.dark} 0 75%, ${b.light} 0)"></span>${b.name}</button>`,
+      (b) => `<button data-b="${b.id}" class="${s.board === b.id ? 'sel' : ''} ${lockOf('board', b.id) ? 'locked' : ''}" ${lockOf('board', b.id) ? `disabled title="🔒 Earn ${lockOf('board', b.id)} to unlock"` : ''}><span class="sw" style="background-image:conic-gradient(${b.dark} 0 25%, ${b.light} 0 50%, ${b.dark} 0 75%, ${b.light} 0)"></span>${b.name}</button>`,
     ).join('');
     $('.st-pieces').innerHTML = PIECE_SETS.map(
-      (p) => `<button data-p="${p.id}" class="${s.pieces === p.id ? 'sel' : ''}"><span class="pv"><img src="${pieceUrl('wN', p.id)}" alt=""><img src="${pieceUrl('bQ', p.id)}" alt=""></span>${p.name}</button>`,
+      (p) => `<button data-p="${p.id}" class="${s.pieces === p.id ? 'sel' : ''} ${lockOf('pieces', p.id) ? 'locked' : ''}" ${lockOf('pieces', p.id) ? `disabled title="🔒 Earn ${lockOf('pieces', p.id)} to unlock"` : ''}><span class="pv"><img src="${pieceUrl('wN', p.id)}" alt=""><img src="${pieceUrl('bQ', p.id)}" alt=""></span>${p.name}</button>`,
     ).join('');
     el.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((i) => (i.checked = !!s[i.dataset.k as keyof Settings]));
     const segVal: Record<string, string> = { anim: s.anim, chatter: s.chatter, color: localStorage.getItem('catchess.color') ?? 'r' };

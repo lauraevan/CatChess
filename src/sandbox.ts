@@ -73,9 +73,9 @@ export function saveSetup(s: SandboxSetup) {
   localStorage.setItem(KEY, JSON.stringify(s));
 }
 
-/** Cats you can play in the sandbox: every one you have unlocked, plus Robo Cat. */
+/** Cats you can play in the sandbox: every one you have unlocked, all the meme cats, plus Robo Cat. */
 function sandboxCats(): CatId[] {
-  return [...LADDER.filter((id) => progress.isUnlocked(id)), ...EVENT_CATS.filter((id) => progress.isUnlocked(id)), 'robo'];
+  return [...LADDER.filter((id) => progress.isUnlocked(id)), ...EVENT_CATS, 'robo'];
 }
 
 /** Placement → square map. */
@@ -479,7 +479,7 @@ export function renderSandbox(h: { play(s: SandboxSetup): void }): { el: HTMLEle
 
   function drawCats() {
     const unlocked = sandboxCats();
-    const all: CatId[] = [...LADDER, 'robo'];
+    const all: CatId[] = [...LADDER, ...EVENT_CATS, 'robo'];
     $('.sb-cats').innerHTML = all
       .map((id) => {
         const c = catById(id);

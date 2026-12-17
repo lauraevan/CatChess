@@ -4,7 +4,7 @@ import { CATS, catById, eloLabel, EVENT_CATS, isEventCat, HEAD_PHOTOS, LADDER, R
 import { GameScreen } from './game';
 import * as progress from './progress';
 import { play as sound } from './sound';
-import { applyBoardTheme, pieceUrl } from './settings';
+import { applyBoardTheme, pieceUrl, setForced, setLockCheck } from './settings';
 import { getEngine, loadMaia } from './engine/browser';
 import { ICONS } from './icons';
 import { Board } from './board';
@@ -15,7 +15,7 @@ import { renderSettingsPage } from './settingsPage';
 import { hasRuleMods, renderSandbox, saveSetup, setupState, stateToSetup, tintsOf, type SandboxSetup } from './sandbox';
 import { CustomGame } from './customGame';
 import { chosenTc, GROUP_ICON, setChosenTc, tcById, TIME_CONTROLS, tcName } from './clock';
-import { eventActive, eventPrev, EVENT_NAME, timeLeftLabel } from './event';
+import { eventActive, eventPrev, EVENT_NAME, MEME_BOARD_COINS, MEME_COINS, MEME_PIECES_COINS, timeLeftLabel } from './event';
 import { ACHIEVEMENTS, unlocked as unlockedAwards } from './achievements';
 
 /** The Awards page: every achievement, earned ones in colour with the date. */
@@ -72,6 +72,12 @@ function updateNav() {
     `<div class="nf fire">${ICONS.fire}<b>${s.streak}</b><small>streak</small></div>`;
 }
 applyBoardTheme();
+// The Meme board and pieces are earned with meme coins, then kept for good.
+setLockCheck((kind, id) => {
+  if (id !== 'meme') return null;
+  const need = kind === 'board' ? MEME_BOARD_COINS : MEME_PIECES_COINS;
+  return progress.memeCoins() >= need ? null : `${need} meme coins`;
+});
 let current: { destroy(): void } | null = null;
 
 // ---------- routing: #  →  home, #nora  →  pre-game, #play  →  the current game ----------
@@ -193,7 +199,16 @@ function renderPlay(selected: CatId = defaultCat()) {
               ? `<div class="bp-group meme-event">
             <div class="me-banner"><div class="me-title"><span class="me-rb"></span>${EVENT_NAME}</div><div class="me-sub"><b class="me-left">${timeLeftLabel()}</b> · ${progress.eventBeaten()} of ${EVENT_CATS.length} beaten · ${progress.eventStars()}★</div></div>
             <div class="bp-grid memegrid"></div>
-            <div class="me-note">Limited time! Beat each meme cat to unlock the next. Their games are played on the space board.</div>
+            <div class="me-coins">
+              <div class="mc-head"><span class="coin">🪙</span><b>${progress.memeCoins()}</b> meme coins <small>per win</small></div>
+              <div class="mc-chart">${EVENT_CATS.map((id) => `<div class="mc-row"><img src="${catById(id).avatar}" alt=""><span>${catById(id).name}</span><i style="width:${(100 * (MEME_COINS[id] ?? 0)) / 25}%"></i><b>+${MEME_COINS[id]}</b></div>`).join('')}</div>
+              ${[['Meme board', MEME_BOARD_COINS], ['Meme pieces', MEME_PIECES_COINS]].map(([label, need]) => {
+                const have = progress.memeCoins();
+                const done = have >= (need as number);
+                return `<div class="mc-goal ${done ? 'done' : ''}"><div class="mc-gt"><span>${done ? '✓' : '🔒'} ${label} <small>for good</small></span><small>${done ? 'Unlocked! Pick it in Settings' : `${have} / ${need}`}</small></div><div class="mc-bar"><i style="width:${Math.min(100, (100 * have) / (need as number))}%"></i></div></div>`;
+              }).join('')}
+            </div>
+            <div class="me-note">Limited time! Beat each meme cat to unlock the next. Their games use the space board and meme pieces. Takebacks earn no coins.</div>
           </div>`
               : ''
           }
@@ -392,6 +407,7 @@ function renderPlay(selected: CatId = defaultCat()) {
     const hidden = id === 'hydra' && !unlocked;
     el.classList.toggle('theme-hydra', id === 'hydra' && unlocked);
     el.classList.toggle('theme-meme', isEventCat(id));
+    setForced(isEventCat(id) ? { pieces: 'meme' } : null);
     for (const x of CATS) el.classList.toggle(x.id, x.id === id && !hidden);
     el.querySelectorAll<HTMLElement>('.bt').forEach((b) => b.classList.toggle('sel', b.dataset.id === id && (b.dataset.vis ?? null) === vis));
     el.classList.toggle('vis-sel', !!vis);
@@ -466,7 +482,10 @@ function renderPlay(selected: CatId = defaultCat()) {
     progress.clearSavedGame();
     renderPlay(selected);
   });
-  show(el, () => board.destroy());
+  show(el, () => {
+    setForced(null);
+    board.destroy();
+  });
   select(selected);
   void getEngine(); // warm up the engines while the player picks
   loadMaia().catch(() => {});

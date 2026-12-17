@@ -32,3 +32,9 @@ export function eventPrev(id: CatId): CatId | null {
   const i = EVENT_CATS.indexOf(id);
   return i > 0 ? EVENT_CATS[i - 1] : null;
 }
+
+/** Meme coins for each win against a meme cat: harder cats pay more. */
+export const MEME_COINS: Partial<Record<CatId, number>> = { polite: 5, bigeyes: 10, oiia: 15, nyan: 25 };
+/** Coins needed (in total, never spent) to keep the Meme looks for good. */
+export const MEME_BOARD_COINS = 45;
+export const MEME_PIECES_COINS = 90;

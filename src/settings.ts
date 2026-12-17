@@ -6,6 +6,7 @@ export const PIECE_SETS = [
   { id: 'fresca', name: 'Fresca' },
   { id: 'merida', name: 'Merida' },
   { id: 'cburnett', name: 'Classic' },
+  { id: 'meme', name: 'Meme Cats' },
 ] as const;
 
 export const BOARD_THEMES = [
@@ -18,6 +19,7 @@ export const BOARD_THEMES = [
   { id: 'rose', name: 'Rose', light: '#ffe5e2', dark: '#e07a73' },
   { id: 'slate', name: 'Slate', light: '#dfe5ee', dark: '#5f7da3' },
   { id: 'sage', name: 'Sage (calm)', light: '#efe6d2', dark: '#8fa37a' },
+  { id: 'meme', name: 'Meme (space)', light: '#ffc6e5', dark: '#1b2b63' },
 ] as const;
 
 export type PieceSet = (typeof PIECE_SETS)[number]['id'];
@@ -99,7 +101,29 @@ export function get(): Readonly<Settings> {
   return state;
 }
 
+// ---------- Unlockable looks (the Meme board and pieces) ----------
+type LockCheck = (kind: 'board' | 'pieces', id: string) => string | null;
+let lockCheck: LockCheck = () => null;
+/** Why a board or piece set is locked (e.g. "45 meme coins"), or null when it can be used. */
+export const lockOf: LockCheck = (kind, id) => lockCheck(kind, id);
+export function setLockCheck(fn: LockCheck) {
+  lockCheck = fn;
+  applyBoardTheme();
+  listeners.forEach((l) => l());
+}
+/** A look forced for a while (Meme Cat games use the meme pieces). */
+let forced: { pieces?: PieceSet } | null = null;
+export function setForced(f: { pieces?: PieceSet } | null) {
+  if (JSON.stringify(f) === JSON.stringify(forced)) return;
+  forced = f;
+  listeners.forEach((l) => l());
+}
+export const effPieces = (): PieceSet => forced?.pieces ?? (lockOf('pieces', state.pieces) ? DEFAULTS.pieces : state.pieces);
+export const effBoard = (): BoardTheme => (lockOf('board', state.board) ? DEFAULTS.board : state.board);
+
 export function set(patch: Partial<Settings>) {
+  if (patch.board && lockOf('board', patch.board)) delete patch.board;
+  if (patch.pieces && lockOf('pieces', patch.pieces)) delete patch.pieces;
   Object.assign(state, patch);
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
@@ -115,9 +139,9 @@ export function onChange(l: () => void): () => void {
   return () => listeners.delete(l);
 }
 
-export function pieceUrl(code: string, set: PieceSet = state.pieces) {
-  // The kings are cats, whatever the piece set.
-  if (code.endsWith('K')) return `${BASE}pieces/cat/${code}.svg`;
+export function pieceUrl(code: string, set: PieceSet = effPieces()) {
+  // The kings are cats, whatever the piece set (the Meme set has its own: Nyan Cat).
+  if (code.endsWith('K') && set !== 'meme') return `${BASE}pieces/cat/${code}.svg`;
   return `${BASE}pieces/${set}/${code}.svg`;
 }
 
@@ -136,8 +160,9 @@ export function animMs(): number {
 }
 
 export function applyBoardTheme() {
-  const t = BOARD_THEMES.find((b) => b.id === state.board)!;
+  const t = BOARD_THEMES.find((b) => b.id === effBoard())!;
   const root = document.documentElement;
+  root.classList.toggle('board-meme', t.id === 'meme');
   root.style.setProperty('--light-sq', t.light);
   root.style.setProperty('--dark-sq', t.dark);
   root.style.setProperty('--move-ms', `${ANIM_MS[state.anim]}ms`);

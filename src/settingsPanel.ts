@@ -1,5 +1,5 @@
 // The settings dialog: piece set, board colours and sound.
-import { BOARD_THEMES, PIECE_SETS, get, pieceUrl, set } from './settings';
+import { BOARD_THEMES, PIECE_SETS, get, lockOf, pieceUrl, set } from './settings';
 import { isMuted, play, setMuted } from './sound';
 
 export function openSettings() {
@@ -21,11 +21,11 @@ export function openSettings() {
   const render = () => {
     const s = get();
     root.querySelector('.set-pieces')!.innerHTML = PIECE_SETS.map(
-      (p) => `<button data-p="${p.id}" class="${s.pieces === p.id ? 'sel' : ''}" title="${p.name}">
+      (p) => `<button data-p="${p.id}" class="${s.pieces === p.id ? 'sel' : ''} ${lockOf('pieces', p.id) ? 'locked' : ''}" ${lockOf('pieces', p.id) ? `disabled title="🔒 Earn ${lockOf('pieces', p.id)} to unlock"` : ''}>
         <span class="pv"><img src="${pieceUrl('wN', p.id)}" alt=""><img src="${pieceUrl('bK', p.id)}" alt=""></span>${p.name}</button>`,
     ).join('');
     root.querySelector('.set-boards')!.innerHTML = BOARD_THEMES.map(
-      (b) => `<button data-b="${b.id}" class="${s.board === b.id ? 'sel' : ''}" title="${b.name}">
+      (b) => `<button data-b="${b.id}" class="${s.board === b.id ? 'sel' : ''} ${lockOf('board', b.id) ? 'locked' : ''}" ${lockOf('board', b.id) ? `disabled title="🔒 Earn ${lockOf('board', b.id)} to unlock"` : ''}>
         <span class="sw" style="background-image:conic-gradient(${b.dark} 0 25%, ${b.light} 0 50%, ${b.dark} 0 75%, ${b.light} 0)"></span>${b.name}</button>`,
     ).join('');
     root.querySelector('.set-sound')!.textContent = isMuted() ? '🔇 Sound off' : '🔊 Sound on';

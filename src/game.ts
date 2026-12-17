@@ -7,7 +7,7 @@ import { chooseMove, MATE_SCORE, type Decision } from './engine/brain';
 import { getEngine, loadMaia } from './engine/browser';
 import { play as sound } from './sound';
 import * as progress from './progress';
-import { get as getSettings, onChange as onSettingsChange, playerName } from './settings';
+import { get as getSettings, onChange as onSettingsChange, playerName, setForced } from './settings';
 import { openSettings } from './settingsPanel';
 import { confetti } from './confetti';
 import { ICONS } from './icons';
@@ -116,6 +116,10 @@ export class GameScreen {
     this.el = document.createElement('div');
     this.el.className = `screen game ${this.cat.id} ${vis ? `vis-game vis-${vis}` : ''} ${this.cat.id === 'hydra' ? 'theme-hydra' : ''} ${isEventCat(this.cat.id) ? 'theme-meme' : ''} ${sandbox ? 'sandbox-game' : ''}`;
     this.el.innerHTML = this.template();
+    // Meme Cat games use the meme pieces (set again after the old screen has been cleared away).
+    const memeLook = () => setForced(isEventCat(this.cat.id) ? { pieces: 'meme' } : null);
+    memeLook();
+    queueMicrotask(() => this.el.isConnected && memeLook());
     this.board = new Board(this.$('.board-wrap'), {
       destinations: (from) => this.destinations(from),
       isPromotion: (from, to) => (this.retry?.chess ?? this.chess).moves({ square: from as never, verbose: true }).some((m) => m.to === to && !!m.promotion),
@@ -203,6 +207,7 @@ export class GameScreen {
   }
 
   destroy() {
+    setForced(null);
     clearTimeout(this.fadeTimer);
     clearInterval(this.clockTimer);
     this.token++;
@@ -1600,6 +1605,8 @@ export class GameScreen {
             ${this.tookBack && c.id !== 'robo' && !this.vis ? `<div class="tb-note">↶ Takeback used: no stars from this game</div>` : ''}
             ${outcome.newStars.length ? `<div class="star-note">+${outcome.newStars.length} star${outcome.newStars.length > 1 ? 's' : ''} · ${isEventCat(c.id) ? `${progress.eventStars()} of ${EVENT_CATS.length * 3} event stars` : `${progress.totalStars()} of ${LADDER.length * 3}`}</div>` : ''}
             ${streakText}
+            ${outcome.coins ? `<div class="coin-note">🪙 +${outcome.coins} meme coins · ${progress.memeCoins()} total</div>` : ''}
+            ${(outcome.coinUnlocks ?? []).map((u) => `<div class="unlock meme"><span class="ul-ic">${u === 'board' ? '🌌' : '♞'}</span><div><div class="ul-title">Unlocked for good!</div><div class="ul-name">The Meme ${u === 'board' ? 'board' : 'pieces'} · pick in Settings</div></div></div>`).join('')}
             ${
               next && isEventCat(next.id)
                 ? `<div class="unlock meme"><img src="${next.avatar}" alt=""><div><div class="ul-title">Meme cat unlocked!</div><div class="ul-name">${next.name} (${next.elo})</div></div></div>`
